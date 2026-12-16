@@ -7,8 +7,8 @@ Free online tools that run entirely in the browser. No server and no paid servic
 | `pdf.html` | Merge PDFs (and images), split and extract pages, compress, convert to JPG/PNG, sign |
 | `images.html` | Resize, crop, convert (HEIC → JPG, WebP → PNG…), compress, strip EXIF data |
 | `background-remover.html` | Remove a photo's background with an AI model that runs in the browser |
-| `resume.html` | Resume in 3 templates, PDF download, autosave |
-| `invoice.html` | Invoices in any currency, with or without VAT, payment QR code (SEPA/EPC or Czech QR Platba), optional Czech ARES lookup, invoice history |
+| `resume.html` | Resume in 9 templates with color presets, PDF download, autosave |
+| `invoice.html` | Invoices in any currency, with or without VAT/GST/sales tax, EU reverse charge and export notes, payment QR code (SEPA/EPC or Czech QR Platba), optional Czech ARES lookup, invoice history |
 | `qr.html` | QR codes: link, Wi-Fi, contact card, email, SMS, payment; PNG and SVG |
 
 ## How it works

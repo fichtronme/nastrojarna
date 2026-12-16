@@ -1,5 +1,5 @@
 // ===== Resume builder =====
-import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL } from './common.js';
+import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, ivySvg } from './common.js';
 
 const LISTS = {
   experience: {
@@ -156,13 +156,13 @@ $('#cv-photo').addEventListener('change', async e => {
 $('#cv-photo-del').addEventListener('click', () => { state.personal.photo = ''; $('#cv-photo').value = ''; changed(); });
 
 // ---------- preview ----------
-function sections() {
-  const p = state.personal;
-  const exp = state.experience.filter(filled);
-  const edu = state.education.filter(filled);
-  const langs = state.languages.filter(filled);
-  const skills = splitList(state.skills);
-  const courses = String(state.courses || '').split('\n').map(s => s.trim()).filter(Boolean);
+function sections(d = state) {
+  const p = d.personal;
+  const exp = d.experience.filter(filled);
+  const edu = d.education.filter(filled);
+  const langs = d.languages.filter(filled);
+  const skills = splitList(d.skills);
+  const courses = String(d.courses || '').split('\n').map(s => s.trim()).filter(Boolean);
   const contacts = [
     p.email && `✉&nbsp;${esc(p.email)}`, p.phone && `☎&nbsp;${esc(p.phone)}`, p.city && `⌂&nbsp;${esc(p.city)}`, p.web && `🔗&nbsp;${esc(p.web)}`,
   ].filter(Boolean);
@@ -174,8 +174,8 @@ function sections() {
   const langHtml = langs.map(l => `<div class="lang"><span>${esc(l.name)}</span><span class="muted-line">${esc(l.level)}</span></div>`).join('');
   const skillHtml = skills.length ? `<div class="tags">${skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div>` : '';
   const courseHtml = courses.map(c => `<div class="item" style="margin-bottom:4px">${esc(c)}</div>`).join('');
-  const other = [state.driving && 'Full driving licence'].filter(Boolean);
-  return { p, exp, edu, langs, skills, courses, contacts, photo, name, expHtml, eduHtml, langHtml, skillHtml, courseHtml, other };
+  const other = [d.driving && 'Full driving licence'].filter(Boolean);
+  return { d, p, exp, edu, langs, skills, courses, contacts, photo, name, expHtml, eduHtml, langHtml, skillHtml, courseHtml, other };
 }
 
 const sec = (title, body) => body ? `<h2>${title}</h2>${body}` : '';
@@ -188,13 +188,13 @@ function tplModern(s) {
       ${sec('Skills', s.skillHtml)}
       ${sec('Languages', s.langHtml)}
       ${sec('Courses & certificates', s.courseHtml)}
-      ${sec('Interests', state.interests ? `<div>${esc(state.interests)}</div>` : '')}
+      ${sec('Interests', s.d.interests ? `<div>${esc(s.d.interests)}</div>` : '')}
       ${sec('Other', s.other.map(esc).join('<br>'))}
     </aside>
     <section class="main">
       <h1>${s.name}</h1>
       ${s.p.title ? `<div class="cv-title">${esc(s.p.title)}</div>` : ''}
-      ${sec('About me', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
+      ${sec('About me', s.d.summary ? `<div>${esc(s.d.summary)}</div>` : '')}
       ${sec('Work experience', s.expHtml)}
       ${sec('Education', s.eduHtml)}
     </section>
@@ -209,12 +209,12 @@ function tplClassic(s) {
       ${s.p.title ? `<div class="cv-title">${esc(s.p.title)}</div>` : ''}
       ${s.contacts.length ? `<div class="contact-line">${s.contacts.join(' &nbsp;·&nbsp; ')}</div>` : ''}
     </header>
-    ${sec('Profile', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
+    ${sec('Profile', s.d.summary ? `<div>${esc(s.d.summary)}</div>` : '')}
     ${sec('Work experience', s.expHtml)}
     ${sec('Education', s.eduHtml)}
     <div class="two">
       <div>${sec('Skills', s.skillHtml)}${sec('Courses & certificates', s.courseHtml)}</div>
-      <div>${sec('Languages', s.langHtml)}${sec('Interests', state.interests ? `<div>${esc(state.interests)}</div>` : '')}${sec('Other', s.other.map(esc).join('<br>'))}</div>
+      <div>${sec('Languages', s.langHtml)}${sec('Interests', s.d.interests ? `<div>${esc(s.d.interests)}</div>` : '')}${sec('Other', s.other.map(esc).join('<br>'))}</div>
     </div>
   </div>`;
 }
@@ -233,22 +233,156 @@ function tplMinimal(s) {
       ${s.photo}
     </header>
     <hr>
-    ${sec('About me', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
+    ${sec('About me', s.d.summary ? `<div>${esc(s.d.summary)}</div>` : '')}
     ${sec('Experience', grid(s.exp, x => `<div class="grid-item"><div class="dates">${dates(x.from, x.to)}</div><div><span class="item-title">${esc(x.role)}</span>${x.company ? ` <span class="item-sub">· ${esc(x.company)}</span>` : ''}${formatDesc(x.desc)}</div></div>`))}
     ${sec('Education', grid(s.edu, x => `<div class="grid-item"><div class="dates">${dates(x.from, x.to)}</div><div><span class="item-title">${esc(x.school)}</span>${x.field ? `<div class="item-sub">${esc(x.field)}</div>` : ''}${formatDesc(x.desc)}</div></div>`))}
     ${s.skills.length ? `<div class="grid-item" style="margin-top:20px"><h2 style="margin:0">Skills</h2><div>${s.skillHtml}</div></div>` : ''}
     ${s.langs.length ? `<div class="grid-item"><h2 style="margin:0">Languages</h2><div>${s.langHtml}</div></div>` : ''}
     ${s.courses.length ? `<div class="grid-item"><h2 style="margin:0">Courses</h2><div>${s.courseHtml}</div></div>` : ''}
-    ${state.interests ? `<div class="grid-item"><h2 style="margin:0">Interests</h2><div>${esc(state.interests)}</div></div>` : ''}
+    ${s.d.interests ? `<div class="grid-item"><h2 style="margin:0">Interests</h2><div>${esc(s.d.interests)}</div></div>` : ''}
     ${s.other.length ? `<div class="grid-item"><h2 style="margin:0">Other</h2><div>${s.other.map(esc).join('<br>')}</div></div>` : ''}
   </div>`;
 }
 
+// shared little pieces for the newer templates
+const txt = v => v ? `<div>${esc(v)}</div>` : '';
+const otherHtml = s => s.other.map(esc).join('<br>');
+const titleHtml = s => s.p.title ? `<div class="cv-title">${esc(s.p.title)}</div>` : '';
+const initials = s => String(s.p.name || '').trim().split(/\s+/).filter(Boolean).map(w => w[0]).slice(0, 2).join('').toUpperCase() || '?';
+const sideBlocks = s => `
+  ${sec('Skills', s.skillHtml)}
+  ${sec('Languages', s.langHtml)}
+  ${sec('Courses & certificates', s.courseHtml)}
+  ${sec('Interests', txt(s.d.interests))}
+  ${sec('Other', otherHtml(s))}`;
+
+function tplExecutive(s) {
+  return `<div class="cv cv-executive">
+    <header>
+      ${s.photo}
+      <div><h1>${s.name}</h1>${titleHtml(s)}</div>
+    </header>
+    ${s.contacts.length ? `<div class="contact-bar">${s.contacts.map(c => `<span>${c}</span>`).join('')}</div>` : ''}
+    <div class="body">
+      <section class="main">
+        ${sec('Profile', txt(s.d.summary))}
+        ${sec('Work experience', s.expHtml)}
+        ${sec('Education', s.eduHtml)}
+      </section>
+      <aside>${sideBlocks(s)}</aside>
+    </div>
+  </div>`;
+}
+
+function tplTimeline(s) {
+  const tl = (items, fn) => items.length ? `<div class="tl">${items.map(fn).join('')}</div>` : '';
+  const row = (title, sub, from, to, desc) => `<div class="tl-item"><div class="dates">${dates(from, to) || '&nbsp;'}</div>
+    <div class="item-title">${esc(title)}</div>${sub ? `<div class="item-sub">${esc(sub)}</div>` : ''}${formatDesc(desc)}</div>`;
+  return `<div class="cv cv-timeline">
+    <header>
+      <div><h1>${s.name}</h1>${titleHtml(s)}
+      ${s.contacts.length ? `<div class="contact-line">${s.contacts.join('<i></i>')}</div>` : ''}</div>
+      ${s.photo}
+    </header>
+    ${sec('About me', txt(s.d.summary))}
+    ${sec('Experience', tl(s.exp, x => row(x.role, x.company, x.from, x.to, x.desc)))}
+    ${sec('Education', tl(s.edu, x => row(x.school, x.field, x.from, x.to, x.desc)))}
+    <div class="three">
+      <div>${sec('Skills', s.skillHtml)}</div>
+      <div>${sec('Languages', s.langHtml)}</div>
+      <div>${sec('Courses', s.courseHtml)}${sec('Interests', txt(s.d.interests))}${sec('Other', otherHtml(s))}</div>
+    </div>
+  </div>`;
+}
+
+function tplElegant(s) {
+  const h = (t, body) => body ? `<h2><span>${t}</span></h2>${body}` : '';
+  return `<div class="cv cv-elegant">
+    <header>
+      ${s.photo}
+      <h1>${s.name}</h1>
+      ${titleHtml(s)}
+      ${s.contacts.length ? `<div class="contact-line">${s.contacts.join(' &nbsp;◆&nbsp; ')}</div>` : ''}
+    </header>
+    ${h('Profile', s.d.summary ? `<div class="center">${esc(s.d.summary)}</div>` : '')}
+    ${h('Experience', s.expHtml)}
+    ${h('Education', s.eduHtml)}
+    ${h('Skills', s.skills.length ? `<div class="center">${s.skills.map(esc).join(' · ')}</div>` : '')}
+    <div class="two">
+      <div>${h('Languages', s.langHtml)}</div>
+      <div>${h('Courses', s.courseHtml)}</div>
+    </div>
+    ${h('Interests', s.d.interests ? `<div class="center">${esc(s.d.interests)}</div>` : '')}
+    ${h('Other', s.other.length ? `<div class="center">${otherHtml(s)}</div>` : '')}
+  </div>`;
+}
+
+function tplCreative(s) {
+  return `<div class="cv cv-creative">
+    <header>
+      <div class="avatar">${s.photo || `<span>${esc(initials(s))}</span>`}</div>
+      <div><h1>${s.name}</h1>${titleHtml(s)}
+      ${s.d.summary ? `<div class="summary">${esc(s.d.summary)}</div>` : ''}</div>
+    </header>
+    <div class="body">
+      <section class="main">
+        ${sec('Experience', s.expHtml)}
+        ${sec('Education', s.eduHtml)}
+      </section>
+      <aside>
+        ${sec('Contact', s.contacts.length ? `<ul class="contact">${s.contacts.map(c => `<li>${c}</li>`).join('')}</ul>` : '')}
+        ${sideBlocks(s)}
+      </aside>
+    </div>
+  </div>`;
+}
+
+function tplCompact(s) {
+  return `<div class="cv cv-compact">
+    <header>
+      <div><h1>${s.name}</h1>${titleHtml(s)}</div>
+      ${s.contacts.length ? `<ul class="contact">${s.contacts.map(c => `<li>${c}</li>`).join('')}</ul>` : ''}
+    </header>
+    ${s.d.summary ? `<div class="summary">${esc(s.d.summary)}</div>` : ''}
+    <div class="cols">
+      <section>${sec('Experience', s.expHtml)}</section>
+      <section>${sec('Education', s.eduHtml)}${sideBlocks(s)}</section>
+    </div>
+  </div>`;
+}
+
+function tplIvy(s) {
+  return `<div class="cv cv-ivy">
+    <div class="vine">${ivySvg({ w: 120, h: 230, leaves: 5, seed: 7, size: 0.8 })}</div>
+    <header>
+      ${s.photo}
+      <div><h1>${s.name}</h1>${titleHtml(s)}
+      ${s.contacts.length ? `<div class="contact-line">${s.contacts.join(' &nbsp;•&nbsp; ')}</div>` : ''}</div>
+    </header>
+    ${sec('About me', txt(s.d.summary))}
+    <div class="body">
+      <section>
+        ${sec('Experience', s.expHtml)}
+        ${sec('Education', s.eduHtml)}
+      </section>
+      <aside>${sideBlocks(s)}</aside>
+    </div>
+  </div>`;
+}
+
+const TEMPLATES = {
+  modern: ['Modern', tplModern], classic: ['Classic', tplClassic], minimal: ['Minimal', tplMinimal],
+  executive: ['Executive', tplExecutive], timeline: ['Timeline', tplTimeline], elegant: ['Elegant', tplElegant],
+  creative: ['Creative', tplCreative], compact: ['Compact', tplCompact], ivy: ['Ivy', tplIvy],
+};
+const COLORS = ['#1f5230', '#1e3a5f', '#2b6cb0', '#0f766e', '#6b21a8', '#9d174d', '#b45309', '#b91c1c', '#374151', '#111111'];
+
 const paper = $('#paper');
 function renderPreview() {
   const s = sections();
-  const tpl = { modern: tplModern, classic: tplClassic, minimal: tplMinimal }[state.template] || tplModern;
+  const tpl = (TEMPLATES[state.template] || TEMPLATES.modern)[1];
   paper.innerHTML = tpl(s);
+  markPicker();
   paper.firstElementChild.style.setProperty('--accent', state.color);
   fitPaper();
 }
@@ -259,6 +393,8 @@ function fitPaper() {
   const avail = wrap.clientWidth - 36;
   const full = 210 * 96 / 25.4; // 210 mm in px
   scaler.style.zoom = Math.min(1, avail / full);
+  const mini = $('.tpl-mini');
+  if (mini) $('#tpl-picker').style.setProperty('--mini-scale', (mini.clientWidth / full).toFixed(4));
 }
 window.addEventListener('resize', fitPaper);
 
@@ -298,5 +434,34 @@ $('#cv-import').addEventListener('change', async e => {
   e.target.value = '';
 });
 
+// ---------- template picker with live thumbnails (example data) ----------
+function buildPicker() {
+  const host = $('#tpl-picker');
+  const demo = sections(SAMPLE);
+  host.innerHTML = Object.entries(TEMPLATES).map(([key, [label, fn]]) => `
+    <button type="button" class="tpl-thumb" data-tpl="${key}" aria-label="${label} template">
+      <span class="tpl-mini" aria-hidden="true"><span class="tpl-mini-inner">${fn(demo)}</span></span>
+      <span class="tpl-name">${label}</span>
+    </button>`).join('');
+  host.addEventListener('click', e => {
+    const b = e.target.closest('[data-tpl]');
+    if (!b) return;
+    state.template = b.dataset.tpl; changed();
+  });
+  const sw = $('#cv-swatches');
+  sw.innerHTML = COLORS.map(c => `<button type="button" class="swatch" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
+  sw.addEventListener('click', e => {
+    const b = e.target.closest('[data-color]');
+    if (!b) return;
+    state.color = b.dataset.color; $('#cv-color').value = state.color; changed();
+  });
+}
+function markPicker() {
+  $$('.tpl-thumb').forEach(b => b.classList.toggle('active', b.dataset.tpl === state.template));
+  $$('.tpl-mini .cv').forEach(el => el.style.setProperty('--accent', state.color));
+  $$('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === String(state.color).toLowerCase()));
+}
+
+buildPicker();
 fillForm();
 renderPreview();

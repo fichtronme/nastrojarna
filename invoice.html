@@ -47,7 +47,11 @@
             <div class="field"><label>Company number</label><div class="row-tight"><input type="text" data-bind="supplier.ico" style="flex:1"><button class="btn btn-secondary btn-sm" data-ares="supplier" title="Fill in from the Czech business register (ARES)">ARES</button></div></div>
             <div class="field"><label>VAT / tax ID</label><input type="text" data-bind="supplier.dic"></div>
           </div>
-          <div class="field"><label class="check"><input type="checkbox" data-bind="supplier.vatPayer"> I charge VAT / sales tax</label></div>
+          <div class="row">
+            <div class="field"><label class="check"><input type="checkbox" data-bind="supplier.vatPayer"> I charge VAT / sales tax</label></div>
+            <div class="field vat-only"><label>Tax name</label>
+              <select data-bind="supplier.taxName"><option value="VAT">VAT</option><option value="GST">GST</option><option value="Sales tax">Sales tax</option><option value="Tax">Tax</option></select></div>
+          </div>
           <div class="field"><label>IBAN or account number</label><input type="text" data-bind="supplier.account" placeholder="DE89 3704 0044 0532 0130 00"><small id="acc-err" class="hint"></small></div>
           <div class="row">
             <div class="field"><label>BIC / SWIFT <small>(optional)</small></label><input type="text" data-bind="supplier.bic"></div>
@@ -88,6 +92,12 @@
             <div class="field"><label>Due date</label><input type="date" data-bind="due"></div>
             <div class="field vat-only"><label>Tax point</label><input type="date" data-bind="taxDate"></div>
           </div>
+          <div class="field vat-only"><label>Tax treatment</label>
+            <select data-bind="taxMode">
+              <option value="standard">Standard: charge tax on items</option>
+              <option value="reverse">Reverse charge (business customer in another EU country)</option>
+              <option value="export">Export outside the EU (no VAT)</option>
+            </select><small class="hint" id="tax-mode-hint"></small></div>
           <div class="row">
             <div class="field"><label>Currency</label>
               <select data-bind="currency"><option>EUR</option><option>USD</option><option>GBP</option><option>CZK</option><option>PLN</option><option>CHF</option><option>CAD</option><option>AUD</option></select></div>
@@ -101,7 +111,7 @@
           <summary>Items</summary>
           <div id="items"></div>
           <button class="btn btn-secondary btn-sm" id="add-item">+ Add item</button>
-          <p class="hint mt vat-only">Enter prices without VAT.</p>
+          <p class="hint mt vat-only">Enter prices without tax.</p>
         </details>
 
         <details class="block" open>

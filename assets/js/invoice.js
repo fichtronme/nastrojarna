@@ -13,7 +13,7 @@ const fmtDate = s => s ? new Date(s + 'T12:00').toLocaleDateString('en-GB', { da
 const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
 
 const DEFAULT_SUPPLIER = {
-  name: '', address: '', ico: '', dic: '', vatPayer: false, account: '', bic: '', email: '', phone: '',
+  name: '', address: '', ico: '', dic: '', vatPayer: false, taxName: 'VAT', account: '', bic: '', email: '', phone: '',
   registry: '', logo: '', stamp: '',
 };
 
@@ -35,6 +35,7 @@ function newInvoice() {
     number, vs: number, issued: today, due: addDays(today, 14), taxDate: today,
     currency: store.get('inv-currency', 'EUR'), payment: 'Bank transfer', color: store.get('inv-color', '#1f5230'),
     items: [newItem()],
+    taxMode: 'standard',
     note: '',
   };
 }
@@ -69,17 +70,20 @@ function fillForm() {
 
 function updateVatUI() {
   $$('.vat-only').forEach(el => el.classList.toggle('hide', !supplier.vatPayer));
+  const h = $('#tax-mode-hint');
+  h.textContent = inv.taxMode === 'reverse' && !inv.customer.dic ? '⚠ For reverse charge, add the customer\'s VAT ID.' :
+    inv.taxMode !== 'standard' ? 'A note about this is added to the invoice.' : '';
 }
 
 function renderItems() {
   const vat = supplier.vatPayer;
   $('#items').innerHTML = inv.items.map((it, i) => `
-    <div class="item-row${vat ? '' : ' no-vat'}">
+    <div class="item-row${vat && inv.taxMode === 'standard' ? '' : ' no-vat'}">
       <div class="field f-desc"><label>Description</label><input type="text" data-it="${i}.desc" value="${esc(it.desc)}" placeholder="e.g. Website design"></div>
       <div class="field"><label>Quantity</label><input type="number" step="any" data-it="${i}.qty" value="${esc(it.qty)}"></div>
       <div class="field"><label>Unit</label><input type="text" data-it="${i}.unit" value="${esc(it.unit)}"></div>
       <div class="field"><label>Unit price</label><input type="number" step="any" data-it="${i}.price" value="${esc(it.price)}"></div>
-      ${vat ? `<div class="field"><label>VAT %</label><input type="number" step="any" min="0" data-it="${i}.vat" value="${esc(it.vat)}"></div>` : ''}
+      ${vat && inv.taxMode === 'standard' ? `<div class="field"><label>${esc(taxName())} %</label><input type="number" step="any" min="0" data-it="${i}.vat" value="${esc(it.vat)}"></div>` : ''}
       <button class="btn btn-danger btn-sm" data-del-item="${i}" title="Remove" ${inv.items.length === 1 ? 'disabled' : ''}>✕</button>
     </div>`).join('');
 }
@@ -91,7 +95,7 @@ form.addEventListener('input', e => {
     const v = el.type === 'checkbox' ? el.checked : el.value;
     const prevNumber = inv.number;
     setVal(el.dataset.bind, v);
-    if (el.dataset.bind === 'supplier.vatPayer') { renderItems(); updateVatUI(); }
+    if (['supplier.vatPayer', 'supplier.taxName', 'taxMode'].includes(el.dataset.bind)) { renderItems(); updateVatUI(); }
     // the payment reference follows the invoice number until the user changes it
     if (el.dataset.bind === 'number' && inv.vs === prevNumber) {
       inv.vs = v;
@@ -178,7 +182,7 @@ function totals() {
   const vat = supplier.vatPayer;
   const lines = inv.items.map(it => {
     const net = r2((+it.qty || 0) * (+it.price || 0));
-    const rate = vat ? (+it.vat || 0) : 0;
+    const rate = vat && inv.taxMode === 'standard' ? (+it.vat || 0) : 0;
     return { ...it, net, rate };
   });
   const byRate = {};
@@ -197,6 +201,11 @@ function totals() {
 // ---------- preview ----------
 let qrDataUrl = '', qrLabel = '';
 const isTransfer = () => inv.payment === 'Bank transfer';
+const TAX_NOTES = {
+  reverse: 'Reverse charge: VAT to be accounted for by the customer (Article 196, Council Directive 2006/112/EC).',
+  export: 'Export: no VAT charged, the place of supply is outside the EU.',
+};
+const taxName = () => supplier.taxName || 'VAT';
 function buildQr(t) {
   qrDataUrl = qrLabel = '';
   const hint = $('#acc-err');
@@ -227,22 +236,26 @@ const party = (title, p, extra = '') => `
     <div class="pname">${esc(p.name) || '<span style="color:#9aa1b3">—</span>'}</div>
     ${p.address ? `<div class="pline">${esc(p.address)}</div>` : ''}
     ${p.ico ? `<div>Company no.: ${esc(p.ico)}</div>` : ''}
-    ${p.dic ? `<div>VAT ID: ${esc(p.dic)}</div>` : ''}
+    ${p.dic ? `<div>${esc(taxName() === 'VAT' ? 'VAT ID' : 'Tax ID')}: ${esc(p.dic)}</div>` : ''}
     ${extra}
   </div>`;
 
 function render() {
   const t = totals();
   const vat = supplier.vatPayer;
+  const T = esc(taxName());
+  const rc = vat && inv.taxMode !== 'standard';
+  updateVatUI();
   buildQr(t);
   const rows = t.lines.filter(l => l.desc || l.net).map(l => `
     <tr><td>${esc(l.desc)}</td><td class="num">${num(l.qty)} ${esc(l.unit)}</td><td class="num">${money(l.price)}</td>
-    ${vat ? `<td class="num">${num(l.rate)} %</td>` : ''}<td class="num">${money(l.net)}</td></tr>`).join('')
+    ${vat ? `<td class="num">${rc ? '–' : num(l.rate) + ' %'}</td>` : ''}<td class="num">${money(l.net)}</td></tr>`).join('')
     || `<tr><td colspan="${vat ? 5 : 4}" style="color:#9aa1b3">Add invoice items</td></tr>`;
 
   const vatRows = vat ? `<tr><td>Subtotal</td><td class="num">${money(t.base)}</td></tr>` +
+    (rc ? `<tr><td>${T} (${inv.taxMode === 'reverse' ? 'reverse charge' : 'export'})</td><td class="num">${money(0)}</td></tr>` :
     Object.entries(t.byRate).filter(([rate]) => +rate).sort((a, b) => b[0] - a[0]).map(([rate, g]) =>
-      `<tr><td>VAT ${num(+rate)} % on ${money(g.base)}</td><td class="num">${money(g.vat)}</td></tr>`).join('') : '';
+      `<tr><td>${T} ${num(+rate)} % on ${money(g.base)}</td><td class="num">${money(g.vat)}</td></tr>`).join('')) : '';
 
   const contacts = [supplier.email, supplier.phone].filter(Boolean).map(esc).join(' · ');
   const transfer = isTransfer() && supplier.account;
@@ -250,7 +263,7 @@ function render() {
   <div class="inv" style="--accent:${esc(inv.color)}">
     <div class="inv-head">
       <div>
-        <h1>${vat ? 'VAT invoice' : 'Invoice'}</h1>
+        <h1>${!vat ? 'Invoice' : taxName() === 'VAT' ? 'VAT invoice' : taxName() === 'GST' ? 'Tax invoice' : 'Invoice'}</h1>
         <div class="inv-no">No. ${esc(inv.number)}</div>
       </div>
       ${supplier.logo ? `<img class="logo-img" src="${supplier.logo}" alt="">` : ''}
@@ -273,7 +286,7 @@ function render() {
       </dl></div>
     </div>
     <table>
-      <thead><tr><th>Description</th><th class="num">Quantity</th><th class="num">${vat ? 'Unit price excl. VAT' : 'Unit price'}</th>${vat ? '<th class="num">VAT</th>' : ''}<th class="num">${vat ? 'Net amount' : 'Amount'}</th></tr></thead>
+      <thead><tr><th>Description</th><th class="num">Quantity</th><th class="num">${vat ? `Unit price excl. ${T}` : 'Unit price'}</th>${vat ? `<th class="num">${T}</th>` : ''}<th class="num">${vat ? 'Net amount' : 'Amount'}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="totals">
@@ -283,6 +296,7 @@ function render() {
         <tr class="grand"><td>Total due</td><td class="num">${money(t.total)}</td></tr>
       </tbody></table>
     </div>
+    ${rc ? `<div class="note"><b>${esc(TAX_NOTES[inv.taxMode])}</b></div>` : ''}
     ${inv.note ? `<div class="note">${esc(inv.note)}</div>` : ''}
     <div class="sign"><div>${supplier.stamp ? `<img class="stamp" src="${supplier.stamp}" alt="">` : ''}Authorised signature</div></div>
     ${supplier.registry ? `<div class="footer-line">${esc(supplier.registry)}</div>` : ''}
@@ -355,6 +369,7 @@ $('#history').addEventListener('click', e => {
     inv.customer = structuredClone(src.customer);
     inv.items = structuredClone(src.items);
     inv.currency = src.currency || inv.currency;
+    inv.taxMode = src.taxMode || 'standard';
     inv.note = src.note;
     fillForm(); changed();
   }

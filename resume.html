@@ -27,14 +27,11 @@
     <div class="split" id="cv-app">
       <div class="card" id="cv-form">
         <div class="section-title"><h3>Design</h3></div>
-        <div class="row">
-          <div class="field"><label for="cv-template">Template</label>
-            <select id="cv-template" data-bind="template">
-              <option value="modern">Modern (with sidebar)</option>
-              <option value="classic">Classic</option>
-              <option value="minimal">Minimal</option>
-            </select></div>
-          <div class="field"><label for="cv-color">Accent color</label><input type="color" id="cv-color" data-bind="color"></div>
+        <div class="field"><label>Template</label>
+          <div class="tpl-picker" id="tpl-picker"></div>
+        </div>
+        <div class="field"><label for="cv-color">Accent color</label>
+          <div class="row-tight swatches"><span id="cv-swatches" class="row-tight"></span><input type="color" id="cv-color" data-bind="color" title="Custom color"></div>
         </div>
 
         <div class="section-title"><h3>Personal details</h3></div>
