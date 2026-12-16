@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Zmenšit fotku, HEIC na JPG, komprese obrázků zdarma | Nástrojárna</title>
+  <meta name="description" content="Zmenšete a ořízněte fotky, převeďte HEIC na JPG nebo WebP na PNG, zkomprimujte obrázky a odstraňte EXIF data s polohou. Zdarma, hromadně a bez nahrávání na server.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖼️</text></svg>">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .crop-wrap { position: relative; display: inline-block; max-width: 100%; user-select: none; touch-action: none; }
+    .crop-wrap img { display: block; max-width: 100%; max-height: 65vh; }
+    .crop-box { position: absolute; border: 2px solid #fff; box-shadow: 0 0 0 9999px rgba(0, 0, 0, .5); cursor: move; outline: 1px solid rgba(0,0,0,.4); }
+    .crop-box .h { position: absolute; width: 16px; height: 16px; background: #fff; border: 2px solid var(--primary); border-radius: 50%; }
+    .crop-box .h.nw { left: -9px; top: -9px; cursor: nwse-resize; }
+    .crop-box .h.ne { right: -9px; top: -9px; cursor: nesw-resize; }
+    .crop-box .h.sw { left: -9px; bottom: -9px; cursor: nesw-resize; }
+    .crop-box .h.se { right: -9px; bottom: -9px; cursor: nwse-resize; }
+    .crop-overflow { overflow: hidden; display: inline-block; max-width: 100%; }
+    .result-item .sub b { color: var(--ok); }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Úpravy obrázků zdarma</h1>
+      <p class="lead">Zmenšete fotky pro web nebo e-mail, převeďte HEIC z iPhonu na JPG, ořízněte obrázek a odstraňte z něj skrytá data o poloze. Klidně stovky fotek najednou.</p>
+    </section>
+
+    <div class="ad-slot" data-slot="top"></div>
+
+    <div class="split">
+      <div class="card">
+        <h2>Nastavení</h2>
+        <div class="field">
+          <label for="out-format">Výstupní formát</label>
+          <select id="out-format">
+            <option value="image/jpeg">JPG (fotky, nejmenší)</option>
+            <option value="image/webp">WebP (moderní, malé)</option>
+            <option value="image/png">PNG (bez ztráty, průhlednost)</option>
+            <option value="keep">Ponechat původní</option>
+          </select>
+        </div>
+        <div class="field" id="quality-field">
+          <label for="quality">Kvalita: <span id="quality-val">82</span> %</label>
+          <input type="range" id="quality" min="30" max="100" value="82">
+          <small>Nižší kvalita = menší soubor. Kolem 80 % rozdíl prakticky nepoznáte.</small>
+        </div>
+        <div class="field">
+          <label for="resize-mode">Změna velikosti</label>
+          <select id="resize-mode">
+            <option value="none">Neměnit</option>
+            <option value="max" selected>Nejdelší strana maximálně…</option>
+            <option value="width">Šířka přesně…</option>
+            <option value="percent">Procenta původní velikosti</option>
+          </select>
+        </div>
+        <div class="field" id="resize-value-field">
+          <label for="resize-value" id="resize-label">Pixelů</label>
+          <input type="number" id="resize-value" value="1920" min="1">
+          <div class="row-tight mt" id="resize-presets">
+            <button class="btn btn-secondary btn-sm" data-v="1080">1080</button>
+            <button class="btn btn-secondary btn-sm" data-v="1920">1920 (Full HD)</button>
+            <button class="btn btn-secondary btn-sm" data-v="2560">2560</button>
+            <button class="btn btn-secondary btn-sm" data-v="800">800 (e-shop)</button>
+          </div>
+        </div>
+        <div class="field">
+          <label class="check"><input type="checkbox" id="strip-exif" checked disabled> Odstranit EXIF (poloha GPS, fotoaparát, datum)</label>
+          <small>Při převodu se metadata odstraní vždy. Fotka se přitom podle EXIF správně natočí.</small>
+        </div>
+        <div class="field">
+          <label for="bg-color">Pozadí místo průhlednosti (pro JPG)</label>
+          <input type="color" id="bg-color" value="#ffffff">
+        </div>
+      </div>
+
+      <div>
+        <div class="card">
+          <label class="dropzone" id="drop">
+            <div class="dz-icon">🖼️</div>
+            <strong>Přetáhněte sem obrázky</strong>
+            <span>JPG, PNG, WebP, HEIC, GIF, BMP… klidně víc najednou</span>
+            <input type="file" accept="image/*,.heic,.heif" multiple>
+          </label>
+          <ul class="file-list" id="list"></ul>
+          <div class="actions">
+            <button class="btn btn-big" id="run" disabled>Převést a stáhnout</button>
+            <button class="btn btn-secondary" id="clear">Vyprázdnit</button>
+          </div>
+          <div class="progress hide"><div id="progress"></div></div>
+          <div class="status" id="status"></div>
+        </div>
+        <div class="card hide" id="results-card">
+          <h2>Výsledky</h2>
+          <ul class="file-list" id="results"></ul>
+          <div class="actions"><button class="btn" id="zip-all">Stáhnout vše v ZIPu</button></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="ad-slot" data-slot="bottom"></div>
+
+    <section class="seo">
+      <h2>Časté otázky</h2>
+      <details><summary>Jak převést HEIC z iPhonu na JPG?</summary><p>Přetáhněte HEIC fotky sem, jako formát zvolte JPG a klikněte na Převést. Hotové fotky se stáhnou, při více souborech v jednom ZIPu.</p></details>
+      <details><summary>Proč odstraňovat EXIF?</summary><p>Fotky z mobilu často obsahují přesnou GPS polohu, kde vznikly. Když je sdílíte na internetu, prozradíte třeba svou adresu. Převodem se tato data odstraní.</p></details>
+      <details><summary>Jak zmenšit fotku pro e-mail?</summary><p>Zvolte „Nejdelší strana maximálně 1920“ a kvalitu kolem 80 %. Fotka z mobilu se tak obvykle zmenší z 3–5 MB na 300–600 kB.</p></details>
+    </section>
+  </main>
+
+  <!-- Okno pro oříznutí -->
+  <div class="modal" id="crop-modal" hidden>
+    <div class="modal-box">
+      <div class="section-title"><h2>Oříznout obrázek</h2><button class="btn btn-secondary btn-sm" id="crop-cancel">Zavřít</button></div>
+      <div class="row-tight" id="crop-ratios" style="margin-bottom:12px">
+        <span class="hint">Poměr stran:</span>
+        <button class="btn btn-secondary btn-sm" data-r="0">Volný</button>
+        <button class="btn btn-secondary btn-sm" data-r="1">1:1</button>
+        <button class="btn btn-secondary btn-sm" data-r="1.3333">4:3</button>
+        <button class="btn btn-secondary btn-sm" data-r="1.7778">16:9</button>
+        <button class="btn btn-secondary btn-sm" data-r="0.8">4:5 (Instagram)</button>
+        <button class="btn btn-secondary btn-sm" data-r="0.7071">A4 na výšku</button>
+      </div>
+      <div class="center">
+        <div class="crop-overflow"><div class="crop-wrap" id="crop-wrap">
+          <img id="crop-img" alt="">
+          <div class="crop-box" id="crop-box"><span class="h nw" data-h="nw"></span><span class="h ne" data-h="ne"></span><span class="h sw" data-h="sw"></span><span class="h se" data-h="se"></span></div>
+        </div></div>
+      </div>
+      <p class="hint center" id="crop-size"></p>
+      <div class="actions" style="justify-content:flex-end">
+        <button class="btn btn-danger" id="crop-reset">Zrušit oříznutí</button>
+        <button class="btn" id="crop-ok">Použít oříznutí</button>
+      </div>
+    </div>
+  </div>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="assets/js/images.js"></script>
+</body>
+</html>

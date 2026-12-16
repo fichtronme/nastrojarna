@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Životopis zdarma online – šablony a stažení do PDF | Nástrojárna</title>
+  <meta name="description" content="Vytvořte profesionální životopis zdarma. Moderní šablony, stažení do PDF bez placení a bez registrace. Životopis se ukládá jen ve vašem prohlížeči.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>👔</text></svg>">
+  <link rel="stylesheet" href="assets/style.css">
+  <link rel="stylesheet" href="assets/doc.css">
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Životopis zdarma</h1>
+      <p class="lead">Vyplňte údaje a hned uvidíte hotový životopis. Stažení do PDF je zdarma a bez vodoznaku. Rozpracovaný životopis se sám ukládá do vašeho prohlížeče.</p>
+    </section>
+
+    <div class="ad-slot" data-slot="top"></div>
+
+    <div class="split" id="cv-app">
+      <div class="card" id="cv-form">
+        <div class="section-title"><h3>Vzhled</h3></div>
+        <div class="row">
+          <div class="field"><label for="cv-template">Šablona</label>
+            <select id="cv-template" data-bind="template">
+              <option value="modern">Moderní (s bočním panelem)</option>
+              <option value="classic">Klasická</option>
+              <option value="minimal">Minimalistická</option>
+            </select></div>
+          <div class="field"><label for="cv-color">Barva</label><input type="color" id="cv-color" data-bind="color"></div>
+        </div>
+
+        <div class="section-title"><h3>Osobní údaje</h3></div>
+        <div class="row">
+          <div class="field"><label>Jméno a příjmení</label><input type="text" data-bind="personal.name"></div>
+          <div class="field"><label>Pozice / obor</label><input type="text" data-bind="personal.title" placeholder="např. Účetní"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>E-mail</label><input type="email" data-bind="personal.email"></div>
+          <div class="field"><label>Telefon</label><input type="tel" data-bind="personal.phone"></div>
+        </div>
+        <div class="row">
+          <div class="field"><label>Město</label><input type="text" data-bind="personal.city"></div>
+          <div class="field"><label>Web nebo LinkedIn</label><input type="text" data-bind="personal.web"></div>
+        </div>
+        <div class="field">
+          <label>Fotka <small>(nepovinná)</small></label>
+          <div class="row-tight">
+            <input type="file" id="cv-photo" accept="image/*" style="flex:1">
+            <button class="btn btn-secondary btn-sm" id="cv-photo-del">Odebrat fotku</button>
+          </div>
+        </div>
+
+        <div class="section-title"><h3>O mně</h3></div>
+        <div class="field"><textarea data-bind="summary" rows="4" placeholder="2–4 věty o tom, co umíte a jakou práci hledáte."></textarea></div>
+
+        <div class="section-title"><h3>Pracovní zkušenosti</h3><button class="btn btn-secondary btn-sm" data-add="experience">+ Přidat</button></div>
+        <div data-list="experience"></div>
+
+        <div class="section-title"><h3>Vzdělání</h3><button class="btn btn-secondary btn-sm" data-add="education">+ Přidat</button></div>
+        <div data-list="education"></div>
+
+        <div class="section-title"><h3>Jazyky</h3><button class="btn btn-secondary btn-sm" data-add="languages">+ Přidat</button></div>
+        <div data-list="languages"></div>
+
+        <div class="section-title"><h3>Dovednosti</h3></div>
+        <div class="field"><textarea data-bind="skills" rows="3" placeholder="Každou dovednost na nový řádek nebo oddělte čárkou"></textarea></div>
+
+        <div class="section-title"><h3>Kurzy a certifikáty</h3></div>
+        <div class="field"><textarea data-bind="courses" rows="3" placeholder="Každý na nový řádek"></textarea></div>
+
+        <div class="section-title"><h3>Zájmy a koníčky</h3></div>
+        <div class="field"><textarea data-bind="interests" rows="2"></textarea></div>
+
+        <div class="section-title"><h3>Ostatní</h3></div>
+        <div class="field"><label class="check"><input type="checkbox" data-bind="driving"> Řidičský průkaz sk. B</label></div>
+      </div>
+
+      <div class="sticky">
+        <div class="actions" style="margin:0 0 12px">
+          <button class="btn btn-big" id="cv-pdf">⬇ Stáhnout PDF</button>
+          <button class="btn btn-secondary" id="cv-sample">Vyplnit ukázku</button>
+          <button class="btn btn-secondary" id="cv-export">Uložit zálohu</button>
+          <label class="btn btn-secondary">Načíst zálohu<input type="file" id="cv-import" accept="application/json" hidden></label>
+          <button class="btn btn-danger" id="cv-reset">Vymazat vše</button>
+        </div>
+        <p class="hint" id="cv-saved"></p>
+        <div class="paper-wrap" id="paper-wrap">
+          <div class="paper-scale" id="paper-scale"><div class="paper" id="paper"></div></div>
+        </div>
+        <p class="hint mt">Tip: v okně tisku zvolte „Uložit jako PDF“ a vypněte „Záhlaví a zápatí“.</p>
+      </div>
+    </div>
+
+    <div class="ad-slot" data-slot="bottom"></div>
+
+    <section class="seo">
+      <h2>Jak napsat dobrý životopis</h2>
+      <details><summary>Jak dlouhý má životopis být?</summary><p>Ideálně jedna strana, u delší praxe nejvýš dvě. Personalista se mu obvykle věnuje méně než minutu.</p></details>
+      <details><summary>Mám přidat fotku?</summary><p>V Česku je fotka běžná, ale není povinná. Pokud ji přidáte, použijte neutrální portrét s jednoduchým pozadím. Pozadí můžete odstranit naším <a href="pozadi.html">nástrojem na odstranění pozadí</a>.</p></details>
+      <details><summary>Co napsat do pracovních zkušeností?</summary><p>Začněte nejnovější prací. U každé pozice uveďte 2–4 konkrétní výsledky, ideálně s čísly, třeba „snížil jsem náklady o 15 %“.</p></details>
+      <details><summary>Je stažení opravdu zdarma?</summary><p>Ano. Na rozdíl od mnoha jiných služeb za PDF nic nechceme a nepřidáváme vodoznak.</p></details>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="assets/js/cv.js"></script>
+</body>
+</html>

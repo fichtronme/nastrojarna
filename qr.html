@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Generátor QR kódů zdarma – odkaz, Wi-Fi, vizitka, QR platba | Nástrojárna</title>
+  <meta name="description" content="Vytvořte QR kód zdarma: odkaz, text, Wi-Fi, vizitka, e-mail, SMS nebo česká QR platba. Kódy nikdy nevyprší, bez registrace, stažení v PNG i SVG.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔳</text></svg>">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    #qr-canvas { width: 100%; max-width: 340px; height: auto; image-rendering: pixelated; border-radius: 8px; border: 1px solid var(--line); }
+    .qr-preview { text-align: center; }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Generátor QR kódů zdarma</h1>
+      <p class="lead">Vytvořte QR kód na web, Wi-Fi, vizitku nebo platbu. Kód obsahuje přímo vaše data, ne přesměrování přes cizí server. Proto nikdy nepřestane fungovat.</p>
+    </section>
+
+    <div class="ad-slot" data-slot="top"></div>
+
+    <div class="split">
+      <div class="card" id="qr-app">
+        <div class="tabs">
+          <button class="tab" data-tab="odkaz">Odkaz / text</button>
+          <button class="tab" data-tab="wifi">Wi-Fi</button>
+          <button class="tab" data-tab="vizitka">Vizitka</button>
+          <button class="tab" data-tab="email">E-mail</button>
+          <button class="tab" data-tab="sms">SMS</button>
+          <button class="tab" data-tab="platba">QR platba</button>
+        </div>
+
+        <section class="panel" id="panel-odkaz">
+          <div class="field"><label for="q-text">Odkaz nebo text</label>
+            <textarea id="q-text" placeholder="https://www.example.cz">https://</textarea></div>
+        </section>
+
+        <section class="panel" id="panel-wifi" hidden>
+          <div class="field"><label for="w-ssid">Název sítě (SSID)</label><input type="text" id="w-ssid"></div>
+          <div class="field"><label for="w-pass">Heslo</label><input type="text" id="w-pass" autocomplete="off"></div>
+          <div class="row">
+            <div class="field"><label for="w-enc">Zabezpečení</label>
+              <select id="w-enc"><option value="WPA">WPA/WPA2/WPA3</option><option value="WEP">WEP</option><option value="nopass">Bez hesla</option></select></div>
+            <div class="field"><label class="check mt"><input type="checkbox" id="w-hidden"> Skrytá síť</label></div>
+          </div>
+          <p class="hint">Po načtení kódu se telefon k síti připojí sám. Hodí se pro hosty, kavárny a penziony.</p>
+        </section>
+
+        <section class="panel" id="panel-vizitka" hidden>
+          <div class="row">
+            <div class="field"><label for="v-first">Jméno</label><input type="text" id="v-first"></div>
+            <div class="field"><label for="v-last">Příjmení</label><input type="text" id="v-last"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="v-org">Firma</label><input type="text" id="v-org"></div>
+            <div class="field"><label for="v-title">Pozice</label><input type="text" id="v-title"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="v-tel">Telefon</label><input type="tel" id="v-tel"></div>
+            <div class="field"><label for="v-email">E-mail</label><input type="email" id="v-email"></div>
+          </div>
+          <div class="field"><label for="v-web">Web</label><input type="url" id="v-web"></div>
+          <div class="field"><label for="v-adr">Adresa</label><input type="text" id="v-adr" placeholder="Ulice 1, 110 00 Praha"></div>
+        </section>
+
+        <section class="panel" id="panel-email" hidden>
+          <div class="field"><label for="e-to">Komu</label><input type="email" id="e-to"></div>
+          <div class="field"><label for="e-sub">Předmět</label><input type="text" id="e-sub"></div>
+          <div class="field"><label for="e-body">Text</label><textarea id="e-body"></textarea></div>
+        </section>
+
+        <section class="panel" id="panel-sms" hidden>
+          <div class="field"><label for="s-tel">Telefonní číslo</label><input type="tel" id="s-tel" placeholder="+420 123 456 789"></div>
+          <div class="field"><label for="s-body">Zpráva</label><textarea id="s-body"></textarea></div>
+        </section>
+
+        <section class="panel" id="panel-platba" hidden>
+          <div class="field"><label for="p-acc">Číslo účtu nebo IBAN</label><input type="text" id="p-acc" placeholder="123456789/0800"></div>
+          <div class="row">
+            <div class="field"><label for="p-am">Částka (Kč)</label><input type="number" id="p-am" min="0" step="0.01"></div>
+            <div class="field"><label for="p-vs">Variabilní symbol</label><input type="text" id="p-vs" inputmode="numeric"></div>
+          </div>
+          <div class="row">
+            <div class="field"><label for="p-msg">Zpráva pro příjemce</label><input type="text" id="p-msg" maxlength="60"></div>
+            <div class="field"><label for="p-ss">Specifický symbol</label><input type="text" id="p-ss" inputmode="numeric"></div>
+          </div>
+          <p class="hint" id="p-err"></p>
+          <p class="hint">Kód naskenujete v mobilní aplikaci kterékoli české banky. Hodí se na faktury, sbírky nebo na trhy.</p>
+        </section>
+
+        <h3 class="mt">Vzhled</h3>
+        <div class="row">
+          <div class="field"><label>Barva kódu</label><input type="color" id="o-fg" value="#000000"></div>
+          <div class="field"><label>Barva pozadí</label><input type="color" id="o-bg" value="#ffffff"></div>
+          <div class="field"><label for="o-ecl">Odolnost proti poškození</label>
+            <select id="o-ecl"><option value="L">Nízká (7 %)</option><option value="M" selected>Střední (15 %)</option><option value="Q">Vyšší (25 %)</option><option value="H">Vysoká (30 %)</option></select></div>
+        </div>
+        <div class="row">
+          <div class="field"><label for="o-size">Velikost PNG</label>
+            <select id="o-size"><option value="256">256 px</option><option value="512">512 px</option><option value="1024" selected>1024 px</option><option value="2048">2048 px (tisk)</option></select></div>
+          <div class="field"><label class="check mt"><input type="checkbox" id="o-round"> Zaoblené body</label></div>
+        </div>
+      </div>
+
+      <div class="card sticky qr-preview">
+        <h2>Náhled</h2>
+        <canvas id="qr-canvas" width="300" height="300"></canvas>
+        <p class="hint" id="qr-info"></p>
+        <div class="actions" style="justify-content:center">
+          <button class="btn" id="dl-png">Stáhnout PNG</button>
+          <button class="btn btn-secondary" id="dl-svg">Stáhnout SVG</button>
+        </div>
+        <p class="hint mt">SVG je vektor: hodí se pro tisk na plakáty a letáky v libovolné velikosti.</p>
+      </div>
+    </div>
+
+    <div class="ad-slot" data-slot="bottom"></div>
+
+    <section class="seo">
+      <h2>Časté otázky</h2>
+      <details><summary>Přestane můj QR kód někdy fungovat?</summary><p>Ne. Mnoho placených služeb vytváří „dynamické“ kódy, které vedou přes jejich server a po skončení zkušební doby přestanou fungovat. Naše kódy obsahují data přímo v sobě, takže fungují navždy.</p></details>
+      <details><summary>Jak vytvořit QR kód pro platbu?</summary><p>V záložce QR platba vyplňte číslo účtu, částku a variabilní symbol. Kód odpovídá českému standardu QR Platba a přečte ho aplikace každé české banky.</p></details>
+      <details><summary>Můžu změnit barvy?</summary><p>Ano, ale kód musí mít dost kontrastu: tmavý kód na světlém pozadí. Inverzní kód (světlý na tmavém) některé čtečky nepřečtou.</p></details>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="assets/js/qr.js"></script>
+</body>
+</html>

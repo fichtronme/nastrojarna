@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Úpravy PDF zdarma – spojit, rozdělit, zmenšit, podepsat | Nástrojárna</title>
+  <meta name="description" content="Spojte, rozdělte, zmenšete nebo podepište PDF zdarma a bez registrace. Převod PDF na JPG a obrázků do PDF. Soubory se nenahrávají na internet.">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📄</text></svg>">
+  <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .sign-stage { position: relative; display: inline-block; max-width: 100%; touch-action: none; }
+    .sign-stage canvas { display: block; max-width: 100%; height: auto; border: 1px solid var(--line); box-shadow: var(--shadow); }
+    .sig-overlay { position: absolute; cursor: move; outline: 2px dashed var(--primary); background: rgba(59, 91, 219, .06); }
+    .sig-overlay img { width: 100%; height: 100%; display: block; pointer-events: none; }
+    .sig-pad { border: 1px solid #cfd4e0; border-radius: 10px; background: #fff; touch-action: none; width: 100%; height: 160px; cursor: crosshair; }
+    .page-nav { display: flex; gap: 8px; align-items: center; margin: 10px 0; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <header id="site-header"></header>
+
+  <main class="container">
+    <section class="page-head">
+      <h1>Úpravy PDF zdarma</h1>
+      <p class="lead">Spojte víc PDF do jednoho, vyberte stránky, zmenšete velikost souboru, převeďte PDF na obrázky nebo ho podepište. Všechno se děje ve vašem prohlížeči.</p>
+    </section>
+
+    <div class="ad-slot" data-slot="top"></div>
+
+    <div class="card" id="pdf-app">
+      <div class="tabs">
+        <button class="tab" data-tab="spojit">Spojit</button>
+        <button class="tab" data-tab="rozdelit">Rozdělit</button>
+        <button class="tab" data-tab="zmensit">Zmenšit</button>
+        <button class="tab" data-tab="obrazky">PDF na obrázky</button>
+        <button class="tab" data-tab="podepsat">Podepsat</button>
+      </div>
+
+      <!-- SPOJIT -->
+      <section class="panel" id="panel-spojit">
+        <h2>Spojit PDF a obrázky do jednoho PDF</h2>
+        <label class="dropzone" id="merge-drop">
+          <div class="dz-icon">📥</div>
+          <strong>Přetáhněte sem PDF nebo obrázky</strong>
+          <span>nebo klikněte a vyberte soubory (PDF, JPG, PNG)</span>
+          <input type="file" accept="application/pdf,image/jpeg,image/png" multiple>
+        </label>
+        <ul class="file-list" id="merge-list"></ul>
+        <div class="actions">
+          <button class="btn btn-big" id="merge-run" disabled>Spojit a stáhnout</button>
+          <button class="btn btn-secondary" id="merge-clear">Vyprázdnit</button>
+        </div>
+        <div class="progress hide"><div id="merge-progress"></div></div>
+        <div class="status" id="merge-status"></div>
+      </section>
+
+      <!-- ROZDĚLIT -->
+      <section class="panel" id="panel-rozdelit" hidden>
+        <h2>Rozdělit PDF nebo vybrat stránky</h2>
+        <label class="dropzone" id="split-drop">
+          <div class="dz-icon">📥</div>
+          <strong>Přetáhněte sem PDF</strong>
+          <span>nebo klikněte a vyberte soubor</span>
+          <input type="file" accept="application/pdf">
+        </label>
+        <div id="split-options" class="hide mt">
+          <p id="split-info" class="muted"></p>
+          <div class="field">
+            <label class="check"><input type="radio" name="split-mode" value="each" checked> Každou stránku jako samostatné PDF</label>
+            <label class="check"><input type="radio" name="split-mode" value="ranges"> Podle rozsahů (každý rozsah = jedno PDF)</label>
+            <label class="check"><input type="radio" name="split-mode" value="extract"> Vybrané stránky do jednoho PDF</label>
+          </div>
+          <div class="field" id="split-range-field">
+            <label for="split-ranges">Stránky</label>
+            <input type="text" id="split-ranges" placeholder="např. 1-3, 5, 8-10">
+            <small>Čárkou oddělte stránky nebo rozsahy.</small>
+          </div>
+          <div class="actions"><button class="btn btn-big" id="split-run">Rozdělit a stáhnout</button></div>
+        </div>
+        <div class="status" id="split-status"></div>
+      </section>
+
+      <!-- ZMENŠIT -->
+      <section class="panel" id="panel-zmensit" hidden>
+        <h2>Zmenšit velikost PDF</h2>
+        <label class="dropzone" id="compress-drop">
+          <div class="dz-icon">📥</div>
+          <strong>Přetáhněte sem PDF</strong>
+          <span>nebo klikněte a vyberte soubor</span>
+          <input type="file" accept="application/pdf">
+        </label>
+        <div id="compress-options" class="hide mt">
+          <p id="compress-info" class="muted"></p>
+          <div class="row">
+            <div class="field">
+              <label for="compress-level">Úroveň komprese</label>
+              <select id="compress-level">
+                <option value="1.4|0.75">Vyvážená (doporučeno)</option>
+                <option value="2|0.85">Mírná, vyšší kvalita</option>
+                <option value="1|0.6">Silná, menší soubor</option>
+                <option value="0.75|0.45">Extrémní, nejmenší soubor</option>
+              </select>
+            </div>
+            <div class="field">
+              <label class="check mt"><input type="checkbox" id="compress-gray"> Převést na černobílé</label>
+            </div>
+          </div>
+          <div class="note">Zmenšení převede stránky na obrázky. Text pak nepůjde označit ani kopírovat. Hodí se to hlavně na naskenované dokumenty a PDF s fotkami.</div>
+          <div class="actions"><button class="btn btn-big" id="compress-run">Zmenšit a stáhnout</button></div>
+          <div class="progress hide"><div id="compress-progress"></div></div>
+        </div>
+        <div class="status" id="compress-status"></div>
+      </section>
+
+      <!-- NA OBRÁZKY -->
+      <section class="panel" id="panel-obrazky" hidden>
+        <h2>Převést PDF na obrázky (JPG / PNG)</h2>
+        <label class="dropzone" id="img-drop">
+          <div class="dz-icon">📥</div>
+          <strong>Přetáhněte sem PDF</strong>
+          <span>nebo klikněte a vyberte soubor</span>
+          <input type="file" accept="application/pdf">
+        </label>
+        <div id="img-options" class="hide mt">
+          <p id="img-info" class="muted"></p>
+          <div class="row">
+            <div class="field">
+              <label for="img-format">Formát</label>
+              <select id="img-format">
+                <option value="image/jpeg">JPG</option>
+                <option value="image/png">PNG</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="img-dpi">Rozlišení</label>
+              <select id="img-dpi">
+                <option value="1">72 DPI (malé)</option>
+                <option value="2.0833" selected>150 DPI (obrazovka)</option>
+                <option value="4.1667">300 DPI (tisk)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="img-pages">Stránky <small>(prázdné = všechny)</small></label>
+              <input type="text" id="img-pages" placeholder="např. 1-3, 5">
+            </div>
+          </div>
+          <div class="actions"><button class="btn btn-big" id="img-run">Převést a stáhnout</button></div>
+          <div class="progress hide"><div id="img-progress"></div></div>
+        </div>
+        <div class="status" id="img-status"></div>
+      </section>
+
+      <!-- PODEPSAT -->
+      <section class="panel" id="panel-podepsat" hidden>
+        <h2>Podepsat PDF</h2>
+        <label class="dropzone" id="sign-drop">
+          <div class="dz-icon">📥</div>
+          <strong>Přetáhněte sem PDF, které chcete podepsat</strong>
+          <span>nebo klikněte a vyberte soubor</span>
+          <input type="file" accept="application/pdf">
+        </label>
+        <div id="sign-ui" class="hide mt">
+          <div class="split">
+            <div>
+              <h3>1. Váš podpis</h3>
+              <div class="tabs" id="sig-mode">
+                <button class="tab btn-sm active" data-mode="draw">Nakreslit</button>
+                <button class="tab btn-sm" data-mode="type">Napsat</button>
+                <button class="tab btn-sm" data-mode="upload">Nahrát obrázek</button>
+              </div>
+              <div id="sig-draw">
+                <canvas class="sig-pad" id="sig-pad"></canvas>
+                <div class="row-tight mt">
+                  <input type="color" id="sig-color" value="#1a2a8f" title="Barva">
+                  <button class="btn btn-secondary btn-sm" id="sig-clear">Smazat</button>
+                </div>
+              </div>
+              <div id="sig-type" class="hide">
+                <input type="text" id="sig-text" placeholder="Jan Novák">
+                <small class="hint">Podpis se vykreslí písmem, které připomíná rukopis.</small>
+              </div>
+              <div id="sig-upload" class="hide">
+                <input type="file" id="sig-file" accept="image/*">
+                <small class="hint">Nejlépe PNG s průhledným pozadím. Bílé pozadí se odstraní samo.</small>
+              </div>
+              <div class="actions"><button class="btn" id="sig-place">Umístit podpis na stránku</button></div>
+
+              <h3 class="mt">2. Umístění</h3>
+              <p class="hint">Podpis přetáhněte myší na správné místo. Velikost změníte posuvníkem.</p>
+              <label for="sig-size">Velikost podpisu</label>
+              <input type="range" id="sig-size" min="5" max="70" value="25">
+              <div class="actions">
+                <button class="btn btn-secondary" id="sig-apply" disabled>Vložit na tuto stránku</button>
+              </div>
+              <h3 class="mt">3. Hotovo</h3>
+              <p class="hint" id="sig-count">Zatím žádný vložený podpis.</p>
+              <div class="actions">
+                <button class="btn btn-big" id="sig-download" disabled>Stáhnout podepsané PDF</button>
+                <button class="btn btn-danger btn-sm" id="sig-undo" disabled>Vrátit poslední</button>
+              </div>
+            </div>
+            <div>
+              <div class="page-nav">
+                <button class="btn btn-secondary btn-sm" id="sign-prev">← Předchozí</button>
+                <span id="sign-page-label"></span>
+                <button class="btn btn-secondary btn-sm" id="sign-next">Další →</button>
+              </div>
+              <div class="sign-stage" id="sign-stage">
+                <canvas id="sign-canvas"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="status" id="sign-status"></div>
+      </section>
+    </div>
+
+    <div class="ad-slot" data-slot="bottom"></div>
+
+    <section class="seo">
+      <h2>Časté otázky k PDF</h2>
+      <details><summary>Jak spojit více PDF do jednoho?</summary><p>V záložce Spojit vyberte nebo přetáhněte soubory, šipkami nastavte pořadí a klikněte na Spojit a stáhnout. Do PDF můžete přidat i fotky ve formátu JPG nebo PNG.</p></details>
+      <details><summary>Jak zmenšit PDF pro e-mail?</summary><p>V záložce Zmenšit nahrajte PDF a zvolte úroveň komprese. Nejvíc se zmenší naskenované dokumenty a PDF s fotkami.</p></details>
+      <details><summary>Je elektronický podpis platný?</summary><p>Vložený obrázek podpisu nahrazuje ruční podpis na vytištěném dokumentu. Nejde o uznávaný elektronický podpis s certifikátem. Pro úřady může být potřeba kvalifikovaný podpis.</p></details>
+      <details><summary>Nahrávají se moje dokumenty na server?</summary><p>Ne. Celé zpracování probíhá ve vašem prohlížeči a dokument neopustí vaše zařízení.</p></details>
+    </section>
+  </main>
+
+  <footer id="site-footer"></footer>
+  <script type="module" src="assets/js/pdf.js"></script>
+</body>
+</html>
