@@ -17,7 +17,7 @@ export const AD_SLOTS = { top: '', bottom: '', side: '' };
 // then copy the token from the snippet it shows ("token": "...").
 // While it is empty, nothing is measured.
 // ---------------------------------------------------------------
-export const CF_ANALYTICS_TOKEN = '';
+export const CF_ANALYTICS_TOKEN = '8568835fe8f240c68e7154799ab4e5bf';
 
 // ---------------------------------------------------------------
 // WHO RUNS THE SITE (shown on the privacy and terms pages)
