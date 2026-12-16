@@ -1,6 +1,6 @@
 // ===== QR code generator =====
-import { $, downloadBlob, setupTabs, canvasToBlob } from './common.js';
-import { drawQr, qrSvg, toIban, spayd, epc } from './qrlib.js';
+import { $, downloadBlob, setupTabs, canvasToBlob } from './common.js?v=4';
+import { drawQr, qrSvg, toIban, spayd, epc } from './qrlib.js?v=4';
 
 let tab = 'link';
 const v = id => $('#' + id).value.trim();

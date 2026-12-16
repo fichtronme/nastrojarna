@@ -1,5 +1,5 @@
 // ===== Resume builder =====
-import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, ivySvg } from './common.js';
+import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, ivySvg } from './common.js?v=4';
 
 const LISTS = {
   experience: {
@@ -393,8 +393,6 @@ function fitPaper() {
   const avail = wrap.clientWidth - 36;
   const full = 210 * 96 / 25.4; // 210 mm in px
   scaler.style.zoom = Math.min(1, avail / full);
-  const mini = $('.tpl-mini');
-  if (mini) $('#tpl-picker').style.setProperty('--mini-scale', (mini.clientWidth / full).toFixed(4));
 }
 window.addEventListener('resize', fitPaper);
 
@@ -434,20 +432,34 @@ $('#cv-import').addEventListener('change', async e => {
   e.target.value = '';
 });
 
-// ---------- template picker with live thumbnails (example data) ----------
+// ---------- step 1: template gallery (thumbnails use example data) ----------
+const BLURBS = {
+  modern: 'Colored sidebar, easy to scan', classic: 'Centered header, timeless', minimal: 'Lots of white space',
+  executive: 'Dark header band, senior roles', timeline: 'Career on a timeline', elegant: 'Serif type, centered',
+  creative: 'Big initials or photo', compact: 'Fits a lot on one page', ivy: 'Cream paper with ivy',
+};
 function buildPicker() {
   const host = $('#tpl-picker');
   const demo = sections(SAMPLE);
   host.innerHTML = Object.entries(TEMPLATES).map(([key, [label, fn]]) => `
-    <button type="button" class="tpl-thumb" data-tpl="${key}" aria-label="${label} template">
-      <span class="tpl-mini" aria-hidden="true"><span class="tpl-mini-inner">${fn(demo)}</span></span>
-      <span class="tpl-name">${label}</span>
-    </button>`).join('');
-  host.addEventListener('click', e => {
-    const b = e.target.closest('[data-tpl]');
-    if (!b) return;
-    state.template = b.dataset.tpl; changed();
+    <div class="tpl-card" role="button" tabindex="0" data-tpl="${key}" aria-label="Use the ${label} template">
+      <div class="tpl-mini" aria-hidden="true"><div class="tpl-mini-inner">${fn(demo)}</div></div>
+      <div class="tpl-info"><b>${label}</b><span>${BLURBS[key]}</span></div>
+    </div>`).join('');
+  const pick = card => {
+    state.template = card.dataset.tpl;
+    showEditor(true);
+    changed();
+  };
+  host.addEventListener('click', e => { const c = e.target.closest('[data-tpl]'); if (c) pick(c); });
+  host.addEventListener('keydown', e => {
+    const c = e.target.closest('[data-tpl]');
+    if (c && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pick(c); }
   });
+  new ResizeObserver(scaleThumbs).observe(host);
+
+  $('#tpl-change').addEventListener('click', () => showEditor(false));
+
   const sw = $('#cv-swatches');
   sw.innerHTML = COLORS.map(c => `<button type="button" class="swatch" data-color="${c}" style="background:${c}" aria-label="Color ${c}"></button>`).join('');
   sw.addEventListener('click', e => {
@@ -456,10 +468,22 @@ function buildPicker() {
     state.color = b.dataset.color; $('#cv-color').value = state.color; changed();
   });
 }
+// thumbnails are real A4 pages scaled down to the card width
+function scaleThumbs() {
+  const full = 210 * 96 / 25.4;
+  $$('.tpl-mini').forEach(m => { m.firstElementChild.style.transform = `scale(${m.clientWidth / full})`; });
+}
+function showEditor(on) {
+  $('#cv-gallery').hidden = on;
+  $('#cv-app').hidden = !on;
+  if (on) fitPaper(); else { scaleThumbs(); markPicker(); }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 function markPicker() {
-  $$('.tpl-thumb').forEach(b => b.classList.toggle('active', b.dataset.tpl === state.template));
+  $$('.tpl-card').forEach(b => b.classList.toggle('active', b.dataset.tpl === state.template));
   $$('.tpl-mini .cv').forEach(el => el.style.setProperty('--accent', state.color));
   $$('.swatch').forEach(b => b.classList.toggle('active', b.dataset.color.toLowerCase() === String(state.color).toLowerCase()));
+  $('#tpl-current-name').textContent = (TEMPLATES[state.template] || TEMPLATES.modern)[0];
 }
 
 buildPicker();

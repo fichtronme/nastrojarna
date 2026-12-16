@@ -313,16 +313,23 @@ input[type=file]::file-selector-button { font: inherit; border: 1px solid var(--
 }
 .print-root { display: none; }
 
-/* ---- Resume template picker ---- */
-.tpl-picker { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 10px; }
-.tpl-thumb { background: none; border: 0; padding: 0; cursor: pointer; color: var(--text); font: inherit; text-align: center; }
-.tpl-mini { display: block; aspect-ratio: 210 / 297; overflow: hidden; position: relative; background: #fff; border-radius: 8px; border: 2px solid var(--line); transition: border-color .15s, transform .15s; }
-.tpl-mini-inner { position: absolute; left: 0; top: 0; width: 210mm; transform-origin: 0 0; transform: scale(var(--mini-scale, .115)); pointer-events: none; }
-.tpl-thumb:hover .tpl-mini { border-color: var(--line-strong); transform: translateY(-2px); }
-.tpl-thumb.active .tpl-mini { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 25%, transparent); }
-.tpl-name { display: block; font-size: .8rem; margin-top: 4px; color: var(--muted); }
-.tpl-thumb.active .tpl-name { color: var(--text); font-weight: 600; }
+/* ---- Resume: step 1 template gallery ---- */
+[hidden] { display: none !important; }
+.cv-gallery .gallery-head h2 { display: flex; align-items: center; gap: 10px; margin: 0 0 4px; }
+.step-no { display: inline-grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--primary); color: var(--on-primary); font-size: 1rem; }
+.cv-gallery .gallery-head .hint { margin: 0 0 18px; }
+.tpl-gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 22px; }
+.tpl-card { cursor: pointer; border-radius: var(--radius); padding: 10px; background: var(--surface); border: 1px solid var(--line); transition: transform .15s, border-color .15s, box-shadow .15s; outline: none; }
+.tpl-card:hover, .tpl-card:focus-visible { transform: translateY(-3px); border-color: var(--line-strong); }
+.tpl-card.active { border-color: var(--primary); box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 28%, transparent); }
+.tpl-mini { position: relative; overflow: hidden; aspect-ratio: 210 / 297; background: #fff; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,.15); text-align: left; color: #1d2130; }
+.tpl-mini-inner { position: absolute; left: 0; top: 0; width: 210mm; transform-origin: 0 0; transform: scale(.24); pointer-events: none; }
+.tpl-info { display: flex; flex-direction: column; padding: 10px 4px 2px; }
+.tpl-info span { color: var(--muted); font-size: .85rem; }
+.tpl-current { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 14px; }
 .swatches { align-items: center; }
 .swatch { width: 26px; height: 26px; border-radius: 50%; border: 2px solid var(--surface); box-shadow: 0 0 0 1px var(--line-strong); cursor: pointer; padding: 0; }
 .swatch.active { box-shadow: 0 0 0 2px var(--primary); }
 .swatches input[type=color] { width: 40px; height: 30px; padding: 2px; }
+@media (max-width: 520px) { .tpl-gallery { grid-template-columns: 1fr 1fr; gap: 12px; } .tpl-card { padding: 7px; } .tpl-info span { display: none; } }
+#cv-swatches { display: contents; }

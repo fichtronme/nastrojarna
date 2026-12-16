@@ -9,8 +9,8 @@
   <meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>try{var t=localStorage.getItem('ivy:theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
-  <link rel="stylesheet" href="assets/style.css">
-  <link rel="stylesheet" href="assets/doc.css">
+  <link rel="stylesheet" href="assets/style.css?v=4">
+  <link rel="stylesheet" href="assets/doc.css?v=4">
 </head>
 <body>
   <header id="site-header"></header>
@@ -24,11 +24,20 @@
 
     <div class="ad-slot" data-slot="top"></div>
 
-    <div class="split" id="cv-app">
+    <section id="cv-gallery" class="cv-gallery">
+      <div class="gallery-head">
+        <h2><span class="step-no">1</span> Choose a template</h2>
+        <p class="hint">Pick a look to start with. You can switch template and color at any time without losing what you wrote.</p>
+      </div>
+      <div class="tpl-gallery" id="tpl-picker"></div>
+    </section>
+
+    <div class="split" id="cv-app" hidden>
       <div class="card" id="cv-form">
         <div class="section-title"><h3>Design</h3></div>
-        <div class="field"><label>Template</label>
-          <div class="tpl-picker" id="tpl-picker"></div>
+        <div class="tpl-current">
+          <span>Template: <b id="tpl-current-name">Modern</b></span>
+          <button type="button" class="btn btn-secondary btn-sm" id="tpl-change">Change template</button>
         </div>
         <div class="field"><label for="cv-color">Accent color</label>
           <div class="row-tight swatches"><span id="cv-swatches" class="row-tight"></span><input type="color" id="cv-color" data-bind="color" title="Custom color"></div>
@@ -108,6 +117,6 @@
   </main>
 
   <footer id="site-footer"></footer>
-  <script type="module" src="assets/js/cv.js"></script>
+  <script type="module" src="assets/js/cv.js?v=4"></script>
 </body>
 </html>
