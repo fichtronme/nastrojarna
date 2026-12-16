@@ -1,5 +1,5 @@
 // ===== Resume builder =====
-import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, ivySvg } from './common.js?v=6';
+import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, ivySvg } from './common.js?v=7';
 
 const LISTS = {
   experience: {

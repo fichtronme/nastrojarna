@@ -24,8 +24,9 @@ export const CF_ANALYTICS_TOKEN = '8568835fe8f240c68e7154799ab4e5bf';
 // The law requires a name and a way to contact you.
 // ---------------------------------------------------------------
 export const OPERATOR = {
-  name: '',      // e.g. 'Jane Smith'
-  email: '',     // e.g. 'hello@example.com' (a separate address for the site is fine)
+  // Stored as character codes so the name is not plain text in the source and code search.
+  name: String.fromCharCode(70,105,108,105,112,32,67,104,118,111,106,107,97),
+  email: 'webstart.cz@proton.me',
   country: 'the Czech Republic',
 };
 
