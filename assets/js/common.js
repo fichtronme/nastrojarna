@@ -1,28 +1,112 @@
-// ===== Nástrojárna – společné funkce pro všechny stránky =====
+// ===== Ivy Tools – shared code for every page =====
 
 // ---------------------------------------------------------------
-// NASTAVENÍ REKLAMY (Google AdSense)
-// Až vám Google AdSense schválí web, vložte sem své ID vydavatele,
-// např. 'ca-pub-1234567890123456'. Dokud je prázdné, zobrazují se
-// jen šedé zástupné rámečky, aby bylo vidět, kde reklama bude.
+// ADVERTISING (Google AdSense)
+// Once Google AdSense approves the site, put your publisher ID here,
+// e.g. 'ca-pub-1234567890123456'. While it is empty, the pages only
+// show dotted placeholder boxes where the ads will go.
 // ---------------------------------------------------------------
 export const ADSENSE_CLIENT = '';
-// Volitelně: ID reklamních jednotek z AdSense (data-ad-slot).
-// Když je necháte prázdné, použije se automatická reklama (Auto ads).
+// Optional: ad unit IDs from AdSense (data-ad-slot).
+// Leave them empty to let Auto ads place the ads.
 export const AD_SLOTS = { top: '', bottom: '', side: '' };
 
-export const SITE_NAME = 'Nástrojárna';
+export const SITE_NAME = 'Ivy Tools';
 
 const TOOLS = [
   { href: 'pdf.html', label: 'PDF' },
-  { href: 'obrazky.html', label: 'Obrázky' },
-  { href: 'pozadi.html', label: 'Odstranit pozadí' },
-  { href: 'zivotopis.html', label: 'Životopis' },
-  { href: 'faktura.html', label: 'Faktura' },
-  { href: 'qr.html', label: 'QR kód' },
+  { href: 'images.html', label: 'Images' },
+  { href: 'background-remover.html', label: 'Remove background' },
+  { href: 'resume.html', label: 'Resume' },
+  { href: 'invoice.html', label: 'Invoice' },
+  { href: 'qr.html', label: 'QR code' },
 ];
 
-// ---------- Hlavička a patička ----------
+// ---------- Line icons ----------
+const LEAF_PATH = 'M50 86C38 92 20 88 13 76C10 68 20 61 27 57C18 50 8 38 16 28C24 21 33 25 38 30C37 18 43 8 50 5C57 8 63 18 62 30C67 25 76 21 84 28C92 38 82 50 73 57C80 61 90 68 87 76C80 88 62 92 50 86Z';
+const LEAF_VEINS = 'M50 100V72M50 72V12M50 72L21 33M50 72L79 33M50 72L18 73M50 72L82 73';
+
+export const ICONS = {
+  leaf: `<svg viewBox="0 0 100 104" aria-hidden="true"><path d="${LEAF_PATH}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="${LEAF_VEINS}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`,
+  pdf: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/><circle class="fill-bud" cx="18.5" cy="4.5" r="1.6"/></svg>',
+  image: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle class="fill-bud" cx="15.5" cy="9" r="1.7"/></svg>',
+  cutout: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 16.5M8.2 16 20 7.5"/><circle class="fill-bud" cx="20" cy="12" r="1.5"/></svg>',
+  resume: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="9" r="2.5"/><path d="M8.5 16c.8-1.8 2-2.8 3.5-2.8s2.7 1 3.5 2.8"/><circle class="fill-bud" cx="17.5" cy="4.5" r="1.5"/></svg>',
+  invoice: '<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4L6 21z"/><path d="M9 8h6M9 12h6M9 16h3"/><circle class="fill-bud" cx="15.5" cy="16" r="1.4"/></svg>',
+  qr: '<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6" height="6" rx="1"/><rect x="14" y="4" width="6" height="6" rx="1"/><rect x="4" y="14" width="6" height="6" rx="1"/><path d="M14 14h2v2h-2zM18 18h2v2h-2zM14 18v2M18 14h2"/><circle class="fill-bud" cx="7" cy="7" r="1.2"/></svg>',
+  upload: '<svg viewBox="0 0 24 24"><path d="M12 15V4M7.5 8.5 12 4l4.5 4.5M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>',
+  menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+};
+
+// ---------- Ivy drawing (hand-drawn style vines) ----------
+function rng(seed) {
+  return () => {
+    seed |= 0; seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function ivySvg({ w = 240, h = 460, leaves = 7, seed = 3, size = 1 } = {}) {
+  const rand = rng(seed);
+  const amp = w * 0.13, freq = 1 / 75, phase = seed;
+  const xAt = y => w / 2 + Math.sin(y * freq + phase) * amp;
+  const pts = [];
+  for (let y = -20; y <= h + 20; y += 8) pts.push(`${xAt(y).toFixed(1)} ${y}`);
+  let out = `<path class="vine" d="M${pts.join('L')}"/>`;
+  for (let i = 0; i < leaves; i++) {
+    const y = h * (i + 0.5) / leaves + (rand() - 0.5) * 24;
+    const x = xAt(y);
+    const side = i % 2 ? 1 : -1;
+    const rot = side * (38 + rand() * 46);
+    const s = (0.5 + rand() * 0.38) * size;
+    const delay = (rand() * -7).toFixed(2);
+    out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(2)}) translate(-50 -104)">` +
+      `<g class="leaf-g" style="animation-delay:${delay}s"><path class="leaf" vector-effect="non-scaling-stroke" d="${LEAF_PATH}"/>` +
+      `<path class="vein" vector-effect="non-scaling-stroke" d="${LEAF_VEINS}"/></g></g>`;
+    if (rand() > 0.45) {
+      const by = y + 14 + rand() * 10, bx = xAt(by) - side * 7;
+      out += `<path class="vine" d="M${xAt(by - 8).toFixed(1)} ${(by - 8).toFixed(1)}Q${(bx - side * 2).toFixed(1)} ${(by - 4).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}"/>` +
+        `<ellipse class="bud" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="2.6" ry="3.6"/>`;
+    }
+  }
+  return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true">${out}</svg>`;
+}
+
+function drawIvy() {
+  document.querySelectorAll('.ivy').forEach(el => {
+    const d = el.dataset;
+    el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = ivySvg({ w: +d.w || 240, h: +d.h || 460, leaves: +d.leaves || 7, seed: +d.seed || 3, size: +d.size || 1 });
+  });
+  document.querySelectorAll('[data-icon]').forEach(el => { el.innerHTML = ICONS[el.dataset.icon] || ''; });
+}
+
+// ---------- Light / dark theme ----------
+const THEME_KEY = 'ivy:theme';
+const systemDark = matchMedia('(prefers-color-scheme: dark)');
+const currentTheme = () => document.documentElement.dataset.theme || (systemDark.matches ? 'dark' : 'light');
+
+function applyTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  const btn = document.querySelector('.theme-toggle');
+  if (btn) {
+    btn.innerHTML = theme === 'dark' ? ICONS.sun : ICONS.moon;
+    const label = theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode';
+    btn.title = label;
+    btn.setAttribute('aria-label', label);
+  }
+}
+systemDark.addEventListener('change', e => {
+  let saved = null;
+  try { saved = localStorage.getItem(THEME_KEY); } catch { /* ignore */ }
+  if (!saved) applyTheme(e.matches ? 'dark' : 'light');
+});
+
+// ---------- Header & footer ----------
 function currentPage() {
   const p = location.pathname.split('/').pop();
   return p === '' ? 'index.html' : p;
@@ -35,11 +119,12 @@ function renderHeader() {
   el.className = 'site-header';
   el.innerHTML = `
     <div class="container">
-      <a class="logo" href="index.html"><span class="logo-mark">🧰</span>${SITE_NAME}</a>
-      <button class="nav-toggle" aria-label="Menu" aria-expanded="false">☰</button>
-      <nav class="nav">
-        ${TOOLS.map(t => `<a href="${t.href}"${t.href === page ? ' class="active"' : ''}>${t.label}</a>`).join('')}
+      <a class="logo" href="index.html"><span class="logo-mark">${ICONS.leaf}</span>${SITE_NAME}</a>
+      <nav class="nav" aria-label="Tools">
+        ${TOOLS.map(t => `<a href="${t.href}"${t.href === page ? ' class="active" aria-current="page"' : ''}>${t.label}</a>`).join('')}
       </nav>
+      <button class="icon-btn nav-toggle" aria-label="Menu" aria-expanded="false">${ICONS.menu}</button>
+      <button class="icon-btn theme-toggle"></button>
     </div>`;
   const btn = el.querySelector('.nav-toggle');
   const nav = el.querySelector('.nav');
@@ -47,6 +132,12 @@ function renderHeader() {
     nav.classList.toggle('open');
     btn.setAttribute('aria-expanded', nav.classList.contains('open'));
   });
+  el.querySelector('.theme-toggle').addEventListener('click', () => {
+    const next = currentTheme() === 'dark' ? 'light' : 'dark';
+    try { localStorage.setItem(THEME_KEY, next); } catch { /* ignore */ }
+    applyTheme(next);
+  });
+  applyTheme(currentTheme());
 }
 
 function renderFooter() {
@@ -55,16 +146,16 @@ function renderFooter() {
   el.className = 'site-footer';
   el.innerHTML = `
     <div class="container">
-      <div>© ${new Date().getFullYear()} ${SITE_NAME} · Všechny nástroje zdarma. Soubory zůstávají ve vašem zařízení.</div>
-      <div><a href="soukromi.html">Ochrana soukromí a cookies</a> · <a href="index.html">Všechny nástroje</a></div>
+      <div>© ${new Date().getFullYear()} ${SITE_NAME} · Every tool is free. Your files never leave your device.</div>
+      <div><a href="privacy.html">Privacy &amp; cookies</a> · <a href="index.html">All tools</a></div>
     </div>`;
 }
 
-// ---------- Reklamy ----------
+// ---------- Ads ----------
 function setupAds() {
   const slots = document.querySelectorAll('.ad-slot');
   if (!ADSENSE_CLIENT) {
-    slots.forEach(s => { s.classList.add('placeholder'); s.textContent = 'Místo pro reklamu'; });
+    slots.forEach(s => { s.classList.add('placeholder'); s.textContent = 'Advertisement'; });
     return;
   }
   const s = document.createElement('script');
@@ -74,14 +165,14 @@ function setupAds() {
   document.head.appendChild(s);
   slots.forEach(slot => {
     const id = AD_SLOTS[slot.dataset.slot || 'top'];
-    if (!id) return; // bez ID jednotky necháme rozmístění na automatických reklamách
+    if (!id) return; // without a unit ID, Auto ads decide where ads go
     slot.innerHTML = `<ins class="adsbygoogle" style="display:block" data-ad-client="${ADSENSE_CLIENT}"
       data-ad-slot="${id}" data-ad-format="auto" data-full-width-responsive="true"></ins>`;
     (window.adsbygoogle = window.adsbygoogle || []).push({});
   });
 }
 
-// ---------- Pomocné funkce ----------
+// ---------- Helpers ----------
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 
@@ -91,9 +182,11 @@ export function esc(str) {
 
 export function formatBytes(n) {
   if (n < 1024) return n + ' B';
-  if (n < 1024 * 1024) return (n / 1024).toFixed(1).replace('.', ',') + ' kB';
-  return (n / 1024 / 1024).toFixed(2).replace('.', ',') + ' MB';
+  if (n < 1024 * 1024) return (n / 1024).toFixed(1) + ' KB';
+  return (n / 1024 / 1024).toFixed(2) + ' MB';
 }
+
+export const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
 export function downloadBlob(blob, filename) {
   const url = URL.createObjectURL(blob);
@@ -121,10 +214,10 @@ export function setProgress(el, ratio) {
   el.style.width = Math.round((ratio || 0) * 100) + '%';
 }
 
-// Oblast pro přetažení souborů. Vrací funkci pro reset.
+// File drop zone
 export function makeDropzone(zone, onFiles) {
   const input = zone.querySelector('input[type=file]');
-  // <label> otevře výběr souboru sám, u jiných prvků to musíme udělat ručně
+  // a <label> opens the file picker by itself; other elements need help
   if (zone.tagName !== 'LABEL') zone.addEventListener('click', e => { if (e.target !== input) input.click(); });
   zone.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); input.click(); } });
   zone.tabIndex = 0;
@@ -140,7 +233,7 @@ export function makeDropzone(zone, onFiles) {
   });
 }
 
-// Přepínání záložek: tlačítka .tab[data-tab] a panely #panel-<name>
+// Tabs: buttons .tab[data-tab] and panels #panel-<name>
 export function setupTabs(container, onChange) {
   const tabs = $$(':scope > .tabs > .tab', container);
   const show = name => {
@@ -154,7 +247,7 @@ export function setupTabs(container, onChange) {
   show(tabs.some(t => t.dataset.tab === fromHash) ? fromHash : tabs[0].dataset.tab);
 }
 
-// Načtení klasického skriptu (UMD) z CDN jen jednou
+// Load a classic (UMD) script from the CDN only once
 const loaded = {};
 export function loadScript(src) {
   if (!loaded[src]) {
@@ -162,7 +255,7 @@ export function loadScript(src) {
       const s = document.createElement('script');
       s.src = src;
       s.onload = resolve;
-      s.onerror = () => reject(new Error('Nepodařilo se načíst knihovnu: ' + src));
+      s.onerror = () => reject(new Error('Could not load a library: ' + src));
       document.head.appendChild(s);
     });
   }
@@ -175,7 +268,7 @@ export async function getJSZip() {
   return zipPromise;
 }
 
-// Stáhne jeden soubor přímo, víc souborů zabalí do ZIPu
+// One file downloads directly, several go into a ZIP
 export async function downloadMany(files, zipName) {
   if (files.length === 1) return downloadBlob(files[0].blob, files[0].name);
   const JSZip = await getJSZip();
@@ -191,7 +284,7 @@ export async function downloadMany(files, zipName) {
   downloadBlob(blob, zipName);
 }
 
-// Tisk jen jednoho prvku (A4 dokument) – prohlížeč nabídne „Uložit jako PDF“
+// Print a single element (an A4 document); the browser offers "Save as PDF"
 export function printElement(el, title) {
   const root = document.createElement('div');
   root.className = 'print-root';
@@ -201,7 +294,7 @@ export function printElement(el, title) {
   document.body.appendChild(root);
   document.body.classList.add('printing');
   const oldTitle = document.title;
-  if (title) document.title = title; // název se nabídne jako jméno PDF souboru
+  if (title) document.title = title; // suggested as the PDF file name
   const cleanup = () => {
     document.body.classList.remove('printing');
     root.remove();
@@ -209,7 +302,7 @@ export function printElement(el, title) {
     window.removeEventListener('afterprint', cleanup);
   };
   window.addEventListener('afterprint', cleanup);
-  // obrázky v klonu musí být načtené, než se otevře tisk
+  // images in the clone must be loaded before printing
   const imgs = [...root.querySelectorAll('img')];
   Promise.all(imgs.map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; }))).then(() => {
     window.print();
@@ -217,17 +310,17 @@ export function printElement(el, title) {
   });
 }
 
-// Uložení do prohlížeče (localStorage)
+// Browser storage (localStorage)
 export const store = {
   get(key, fallback) {
-    try { const v = localStorage.getItem('nastrojarna:' + key); return v ? JSON.parse(v) : fallback; }
+    try { const v = localStorage.getItem('ivy:' + key); return v ? JSON.parse(v) : fallback; }
     catch { return fallback; }
   },
   set(key, value) {
-    try { localStorage.setItem('nastrojarna:' + key, JSON.stringify(value)); return true; }
+    try { localStorage.setItem('ivy:' + key, JSON.stringify(value)); return true; }
     catch { return false; }
   },
-  remove(key) { localStorage.removeItem('nastrojarna:' + key); },
+  remove(key) { localStorage.removeItem('ivy:' + key); },
 };
 
 export function readAsDataURL(file) {
@@ -240,9 +333,10 @@ export function readAsDataURL(file) {
 }
 
 export function canvasToBlob(canvas, type = 'image/png', quality) {
-  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Převod obrázku selhal')), type, quality));
+  return new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('Image conversion failed')), type, quality));
 }
 
 renderHeader();
 renderFooter();
+drawIvy();
 setupAds();

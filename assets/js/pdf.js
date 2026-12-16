@@ -1,5 +1,5 @@
-// ===== Úpravy PDF =====
-import { $, esc, formatBytes, downloadBlob, downloadMany, baseName, setStatus, setProgress, makeDropzone, setupTabs, canvasToBlob } from './common.js';
+// ===== PDF tools =====
+import { $, esc, formatBytes, downloadBlob, downloadMany, baseName, setStatus, setProgress, makeDropzone, setupTabs, canvasToBlob, plural } from './common.js';
 
 const PDFLIB_URL = 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/+esm';
 const PDFJS_URL = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@6.5.438/legacy/build/pdf.min.mjs';
@@ -17,23 +17,23 @@ async function loadPdfLibDoc(bytes) {
   try {
     return await PDFDocument.load(bytes);
   } catch (e) {
-    if (/encrypt/i.test(e.message)) throw new Error('PDF je chráněné heslem nebo zašifrované. Nejdřív z něj ochranu odstraňte.');
-    throw new Error('Soubor se nepodařilo načíst. Je to opravdu PDF?');
+    if (/encrypt/i.test(e.message)) throw new Error('This PDF is password-protected or encrypted. Remove the protection first.');
+    throw new Error('Could not read the file. Is it really a PDF?');
   }
 }
 
 async function loadPdfjsDoc(bytes) {
   const pdfjs = await getPdfjs();
-  // pdf.js si data „vezme“, proto mu předáváme kopii
+  // pdf.js takes ownership of the data, so pass a copy
   return pdfjs.getDocument({ data: bytes.slice(0) }).promise;
 }
 
-// Uvolní dokument pdf.js z paměti
+// Free a pdf.js document from memory
 function closePdf(doc) {
-  try { doc?.loadingTask?.destroy(); } catch { /* nevadí */ }
+  try { doc?.loadingTask?.destroy(); } catch { /* ignore */ }
 }
 
-// Vykreslí stránku pdf.js do canvasu
+// Render a pdf.js page into a canvas
 async function renderPage(pdf, pageNo, scale, canvas = document.createElement('canvas')) {
   const page = await pdf.getPage(pageNo);
   const viewport = page.getViewport({ scale });
@@ -48,40 +48,40 @@ async function renderPage(pdf, pageNo, scale, canvas = document.createElement('c
   return { canvas, width: base.width, height: base.height };
 }
 
-// "1-3, 5, 8-10" -> [[0,1,2],[4],[7,8,9]] (indexy od nuly)
+// "1-3, 5, 8-10" -> [[0,1,2],[4],[7,8,9]] (zero-based indices)
 function parseRanges(str, max) {
   const groups = [];
   for (const part of str.split(/[,;]+/).map(s => s.trim()).filter(Boolean)) {
     const m = part.match(/^(\d+)\s*(?:[-–]\s*(\d+)?)?$/);
-    if (!m) throw new Error(`Nerozumím zápisu „${part}“. Použijte např. 1-3, 5`);
+    if (!m) throw new Error(`I don't understand "${part}". Use something like 1-3, 5`);
     const a = parseInt(m[1], 10);
     const b = m[2] ? parseInt(m[2], 10) : (part.includes('-') || part.includes('–') ? max : a);
-    if (a < 1 || b < 1 || a > max || b > max) throw new Error(`Stránka mimo rozsah (dokument má ${max} stran): ${part}`);
+    if (a < 1 || b < 1 || a > max || b > max) throw new Error(`Page out of range (the document has ${max} pages): ${part}`);
     const g = [];
     if (a <= b) for (let i = a; i <= b; i++) g.push(i - 1);
     else for (let i = a; i >= b; i--) g.push(i - 1);
     groups.push(g);
   }
-  if (!groups.length) throw new Error('Zadejte stránky, např. 1-3, 5');
+  if (!groups.length) throw new Error('Enter pages, e.g. 1-3, 5');
   return groups;
 }
 
 const readBytes = file => file.arrayBuffer().then(b => new Uint8Array(b));
 
-// ================= SPOJIT =================
+// ================= MERGE =================
 const merge = { items: [] };
 const mergeList = $('#merge-list');
 
 function renderMergeList() {
   mergeList.innerHTML = merge.items.map((it, i) => `
     <li class="file-item">
-      <div class="thumb">${it.isPdf ? '📄' : '🖼️'}</div>
+      <div class="thumb">${it.isPdf ? 'PDF' : 'IMG'}</div>
       <div class="meta"><div class="name">${esc(it.file.name)}</div>
-        <div class="sub">${formatBytes(it.file.size)}${it.isPdf ? '' : ' · obrázek → stránka A4'}</div></div>
+        <div class="sub">${formatBytes(it.file.size)}${it.isPdf ? '' : ' · image → A4 page'}</div></div>
       <div class="tools">
-        <button class="btn btn-secondary btn-sm" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Posunout nahoru">↑</button>
-        <button class="btn btn-secondary btn-sm" data-act="down" data-i="${i}" ${i === merge.items.length - 1 ? 'disabled' : ''} title="Posunout dolů">↓</button>
-        <button class="btn btn-danger btn-sm" data-act="del" data-i="${i}" title="Odebrat">✕</button>
+        <button class="btn btn-secondary btn-sm" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+        <button class="btn btn-secondary btn-sm" data-act="down" data-i="${i}" ${i === merge.items.length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+        <button class="btn btn-danger btn-sm" data-act="del" data-i="${i}" title="Remove">✕</button>
       </div>
     </li>`).join('');
   $('#merge-run').disabled = merge.items.length === 0;
@@ -104,12 +104,12 @@ makeDropzone($('#merge-drop'), files => {
     if (isPdf || isImg) merge.items.push({ file: f, isPdf });
   }
   renderMergeList();
-  setStatus($('#merge-status'), merge.items.length === 1 ? 'Přidejte alespoň ještě jeden soubor.' : '');
+  setStatus($('#merge-status'), merge.items.length === 1 ? 'Add at least one more file.' : '');
 });
 
 $('#merge-clear').addEventListener('click', () => { merge.items = []; renderMergeList(); setStatus($('#merge-status'), ''); });
 
-// Obrázek, který pdf-lib neumí (WebP, GIF…), převedeme na PNG
+// Images pdf-lib can't embed (WebP, GIF…) are converted to PNG
 async function imageBytesForPdf(file) {
   if (file.type === 'image/jpeg' || file.type === 'image/png') return { bytes: await readBytes(file), type: file.type };
   const bmp = await createImageBitmap(file);
@@ -129,7 +129,7 @@ $('#merge-run').addEventListener('click', async () => {
     const out = await PDFDocument.create();
     for (let n = 0; n < merge.items.length; n++) {
       const { file, isPdf } = merge.items[n];
-      setStatus(status, `Zpracovávám ${file.name}…`);
+      setStatus(status, `Processing ${file.name}…`);
       setProgress(prog, n / merge.items.length);
       if (isPdf) {
         const src = await loadPdfLibDoc(await readBytes(file));
@@ -138,7 +138,7 @@ $('#merge-run').addEventListener('click', async () => {
       } else {
         const { bytes, type } = await imageBytesForPdf(file);
         const img = type === 'image/png' ? await out.embedPng(bytes) : await out.embedJpg(bytes);
-        // stránka A4, orientace podle obrázku, obrázek zmenšený tak, aby se vešel
+        // A4 page oriented like the image, image scaled to fit
         const landscape = img.width > img.height;
         const [pw, ph] = landscape ? [841.89, 595.28] : [595.28, 841.89];
         const margin = 18;
@@ -150,25 +150,25 @@ $('#merge-run').addEventListener('click', async () => {
     setProgress(prog, 1);
     const bytes = await out.save();
     const blob = new Blob([bytes], { type: 'application/pdf' });
-    downloadBlob(blob, 'spojene.pdf');
-    setStatus(status, `Hotovo: ${out.getPageCount()} stran, ${formatBytes(blob.size)}.`, 'ok');
+    downloadBlob(blob, 'merged.pdf');
+    setStatus(status, `Done: ${plural(out.getPageCount(), 'page')}, ${formatBytes(blob.size)}.`, 'ok');
   } catch (e) {
     console.error(e);
-    setStatus(status, 'Chyba: ' + e.message, 'err');
+    setStatus(status, 'Error: ' + e.message, 'err');
   } finally {
     btn.disabled = false;
     setTimeout(() => setProgress(prog, null), 800);
   }
 });
 
-// ================= ROZDĚLIT =================
+// ================= SPLIT =================
 const split = {};
 makeDropzone($('#split-drop'), async ([file]) => {
   const status = $('#split-status');
   try {
     split.file = file;
     split.doc = await loadPdfLibDoc(await readBytes(file));
-    $('#split-info').textContent = `${file.name} · ${split.doc.getPageCount()} stran · ${formatBytes(file.size)}`;
+    $('#split-info').textContent = `${file.name} · ${plural(split.doc.getPageCount(), 'page')} · ${formatBytes(file.size)}`;
     $('#split-options').classList.remove('hide');
     setStatus(status, '');
     updateSplitMode();
@@ -193,25 +193,25 @@ $('#split-run').addEventListener('click', async () => {
     else groups = parseRanges($('#split-ranges').value, count);
     if (mode === 'extract') groups = [groups.flat()];
 
-    setStatus(status, 'Pracuji…');
+    setStatus(status, 'Working…');
     const base = baseName(split.file.name);
     const files = [];
     for (const g of groups) {
       const out = await PDFDocument.create();
       (await out.copyPages(src, g)).forEach(p => out.addPage(p));
-      const label = mode === 'extract' ? 'vybrane-strany'
-        : g.length === 1 ? `strana-${g[0] + 1}` : `strany-${g[0] + 1}-${g[g.length - 1] + 1}`;
+      const label = mode === 'extract' ? 'selected-pages'
+        : g.length === 1 ? `page-${g[0] + 1}` : `pages-${g[0] + 1}-${g[g.length - 1] + 1}`;
       files.push({ name: `${base}-${label}.pdf`, blob: new Blob([await out.save()], { type: 'application/pdf' }) });
     }
-    await downloadMany(files, `${base}-rozdeleno.zip`);
-    setStatus(status, files.length === 1 ? 'Hotovo, PDF se stahuje.' : `Hotovo: ${files.length} souborů v jednom ZIPu.`, 'ok');
+    await downloadMany(files, `${base}-split.zip`);
+    setStatus(status, files.length === 1 ? 'Done, your PDF is downloading.' : `Done: ${files.length} files in one ZIP.`, 'ok');
   } catch (e) {
     console.error(e);
     setStatus(status, e.message, 'err');
   }
 });
 
-// ================= ZMENŠIT =================
+// ================= COMPRESS =================
 const compress = {};
 makeDropzone($('#compress-drop'), async ([file]) => {
   compress.file = file;
@@ -232,7 +232,7 @@ $('#compress-run').addEventListener('click', async () => {
     const out = await PDFDocument.create();
     const canvas = document.createElement('canvas');
     for (let i = 1; i <= pdf.numPages; i++) {
-      setStatus(status, `Stránka ${i} z ${pdf.numPages}…`);
+      setStatus(status, `Page ${i} of ${pdf.numPages}…`);
       setProgress(prog, (i - 1) / pdf.numPages);
       const r = await renderPage(pdf, i, scale, canvas);
       if (gray) toGrayscale(canvas);
@@ -246,14 +246,14 @@ $('#compress-run').addEventListener('click', async () => {
     const result = new Blob([await out.save()], { type: 'application/pdf' });
     const before = compress.file.size, after = result.size;
     if (after >= before) {
-      setStatus(status, `Výsledek (${formatBytes(after)}) by byl větší než originál (${formatBytes(before)}). Toto PDF je už dobře zmenšené, zkuste silnější úroveň.`, 'err');
+      setStatus(status, `The result (${formatBytes(after)}) would be larger than the original (${formatBytes(before)}). This PDF is already well compressed. Try a stronger level.`, 'err');
     } else {
-      downloadBlob(result, baseName(compress.file.name) + '-zmenseno.pdf');
-      setStatus(status, `Hotovo: ${formatBytes(before)} → ${formatBytes(after)} (o ${Math.round((1 - after / before) * 100)} % méně).`, 'ok');
+      downloadBlob(result, baseName(compress.file.name) + '-compressed.pdf');
+      setStatus(status, `Done: ${formatBytes(before)} → ${formatBytes(after)} (${Math.round((1 - after / before) * 100)} % smaller).`, 'ok');
     }
   } catch (e) {
     console.error(e);
-    setStatus(status, 'Chyba: ' + e.message, 'err');
+    setStatus(status, 'Error: ' + e.message, 'err');
   } finally {
     btn.disabled = false;
     setTimeout(() => setProgress(prog, null), 800);
@@ -271,7 +271,7 @@ function toGrayscale(canvas) {
   ctx.putImageData(data, 0, 0);
 }
 
-// ================= PDF NA OBRÁZKY =================
+// ================= PDF TO IMAGES =================
 const toImg = {};
 makeDropzone($('#img-drop'), async ([file]) => {
   const status = $('#img-status');
@@ -281,10 +281,10 @@ makeDropzone($('#img-drop'), async ([file]) => {
     const pdf = await loadPdfjsDoc(toImg.bytes);
     toImg.pages = pdf.numPages;
     closePdf(pdf);
-    $('#img-info').textContent = `${file.name} · ${toImg.pages} stran`;
+    $('#img-info').textContent = `${file.name} · ${plural(toImg.pages, 'page')}`;
     $('#img-options').classList.remove('hide');
     setStatus(status, '');
-  } catch (e) { setStatus(status, 'Soubor se nepodařilo otevřít: ' + e.message, 'err'); }
+  } catch (e) { setStatus(status, 'Could not open the file: ' + e.message, 'err'); }
 });
 
 $('#img-run').addEventListener('click', async () => {
@@ -303,17 +303,17 @@ $('#img-run').addEventListener('click', async () => {
     const canvas = document.createElement('canvas');
     for (let n = 0; n < indices.length; n++) {
       const i = indices[n] + 1;
-      setStatus(status, `Stránka ${i}…`);
+      setStatus(status, `Page ${i}…`);
       setProgress(prog, n / indices.length);
       await renderPage(pdf, i, scale, canvas);
-      files.push({ name: `${base}-strana-${String(i).padStart(pad, '0')}.${ext}`, blob: await canvasToBlob(canvas, type, 0.92) });
+      files.push({ name: `${base}-page-${String(i).padStart(pad, '0')}.${ext}`, blob: await canvasToBlob(canvas, type, 0.92) });
     }
     canvas.width = canvas.height = 0;
     closePdf(pdf);
     setProgress(prog, 1);
-    setStatus(status, files.length > 1 ? 'Balím do ZIPu…' : '');
-    await downloadMany(files, `${base}-obrazky.zip`);
-    setStatus(status, `Hotovo: ${files.length} ${files.length === 1 ? 'obrázek' : files.length < 5 ? 'obrázky' : 'obrázků'}.`, 'ok');
+    setStatus(status, files.length > 1 ? 'Packing into a ZIP…' : '');
+    await downloadMany(files, `${base}-images.zip`);
+    setStatus(status, `Done: ${plural(files.length, 'image')}.`, 'ok');
   } catch (e) {
     console.error(e);
     setStatus(status, e.message, 'err');
@@ -323,7 +323,7 @@ $('#img-run').addEventListener('click', async () => {
   }
 });
 
-// ================= PODEPSAT =================
+// ================= SIGN =================
 const sign = { history: [], page: 1, sig: null, overlay: null, pos: { x: 0.55, y: 0.8 } };
 const signCanvas = $('#sign-canvas');
 const stage = $('#sign-stage');
@@ -333,7 +333,7 @@ makeDropzone($('#sign-drop'), async ([file]) => {
   try {
     sign.file = file;
     const bytes = await readBytes(file);
-    await loadPdfLibDoc(bytes); // kontrola, že jde PDF upravit
+    await loadPdfLibDoc(bytes); // make sure the PDF can be edited
     sign.history = [bytes];
     sign.page = 1;
     await reloadSignDoc();
@@ -352,17 +352,17 @@ async function reloadSignDoc() {
   sign.page = Math.min(sign.page, sign.pdf.numPages);
   await showSignPage();
   const applied = sign.history.length - 1;
-  $('#sig-count').textContent = applied ? `Vloženo podpisů: ${applied}.` : 'Zatím žádný vložený podpis.';
+  $('#sig-count').textContent = applied ? `Signatures added: ${applied}.` : 'No signature added yet.';
   $('#sig-download').disabled = !applied;
   $('#sig-undo').disabled = !applied;
 }
 
-// Vykreslování jde po jednom, jinak by pdf.js rozpracované vykreslení zrušilo
+// Render one page at a time, otherwise pdf.js cancels the render in progress
 let renderQueue = Promise.resolve();
 function showSignPage() {
   const job = async () => {
     await renderPage(sign.pdf, sign.page, 1.6, signCanvas);
-    $('#sign-page-label').textContent = `Strana ${sign.page} z ${sign.pdf.numPages}`;
+    $('#sign-page-label').textContent = `Page ${sign.page} of ${sign.pdf.numPages}`;
     $('#sign-prev').disabled = sign.page <= 1;
     $('#sign-next').disabled = sign.page >= sign.pdf.numPages;
     positionOverlay();
@@ -374,7 +374,7 @@ function showSignPage() {
 $('#sign-prev').addEventListener('click', () => { if (sign.page > 1) { sign.page--; showSignPage(); } });
 $('#sign-next').addEventListener('click', () => { if (sign.page < sign.pdf.numPages) { sign.page++; showSignPage(); } });
 
-// --- tvorba podpisu ---
+// --- creating the signature ---
 let padCtx, drawing = false, padDirty = false;
 function setupPad() {
   const pad = $('#sig-pad');
@@ -413,7 +413,7 @@ $('#sig-mode').addEventListener('click', e => {
   if (sigMode === 'draw') setupPad();
 });
 
-// Ořízne průhledné okraje
+// Trim transparent edges
 function trimCanvas(c) {
   const ctx = c.getContext('2d');
   const { data, width, height } = ctx.getImageData(0, 0, c.width, c.height);
@@ -433,11 +433,11 @@ function trimCanvas(c) {
 async function buildSignature() {
   let c = document.createElement('canvas');
   if (sigMode === 'draw') {
-    if (!padDirty) throw new Error('Nejdřív se podepište do rámečku.');
+    if (!padDirty) throw new Error('Sign inside the box first.');
     c = $('#sig-pad');
   } else if (sigMode === 'type') {
     const text = $('#sig-text').value.trim();
-    if (!text) throw new Error('Napište své jméno.');
+    if (!text) throw new Error('Type your name.');
     const font = 'italic 90px "Segoe Script", "Brush Script MT", "Lucida Handwriting", "Snell Roundhand", cursive';
     const ctx = c.getContext('2d');
     ctx.font = font;
@@ -449,7 +449,7 @@ async function buildSignature() {
     ctx.fillText(text, 30, 80);
   } else {
     const f = $('#sig-file').files[0];
-    if (!f) throw new Error('Vyberte obrázek s podpisem.');
+    if (!f) throw new Error('Choose an image of your signature.');
     const bmp = await createImageBitmap(f);
     c.width = bmp.width; c.height = bmp.height;
     const ctx = c.getContext('2d');
@@ -457,12 +457,12 @@ async function buildSignature() {
     const d = ctx.getImageData(0, 0, c.width, c.height);
     for (let i = 0; i < d.data.length; i += 4) {
       const v = (d.data[i] + d.data[i + 1] + d.data[i + 2]) / 3;
-      if (v > 235) d.data[i + 3] = 0; // téměř bílá -> průhledná
+      if (v > 235) d.data[i + 3] = 0; // near-white -> transparent
     }
     ctx.putImageData(d, 0, 0);
   }
   const trimmed = trimCanvas(c);
-  if (!trimmed) throw new Error('Podpis je prázdný.');
+  if (!trimmed) throw new Error('The signature is empty.');
   return trimmed;
 }
 
@@ -474,21 +474,21 @@ $('#sig-place').addEventListener('click', async () => {
     if (!sign.overlay) {
       sign.overlay = document.createElement('div');
       sign.overlay.className = 'sig-overlay';
-      sign.overlay.innerHTML = '<img alt="Podpis">';
+      sign.overlay.innerHTML = '<img alt="Signature">';
       stage.appendChild(sign.overlay);
       setupOverlayDrag();
     }
     sign.overlay.querySelector('img').src = sign.sig.url;
     positionOverlay();
     $('#sig-apply').disabled = false;
-    setStatus($('#sign-status'), 'Přetáhněte podpis na správné místo a klikněte na „Vložit na tuto stránku“.');
+    setStatus($('#sign-status'), 'Drag the signature into place, then click "Add to this page".');
   } catch (e) { setStatus($('#sign-status'), e.message, 'err'); }
 });
 
 $('#sig-size').addEventListener('input', positionOverlay);
 
 function overlaySize() {
-  const w = parseInt($('#sig-size').value, 10) / 100; // podíl šířky stránky
+  const w = parseInt($('#sig-size').value, 10) / 100; // fraction of the page width
   const h = w * sign.sig.aspect * (signCanvas.width / signCanvas.height);
   return { w, h };
 }
@@ -530,10 +530,10 @@ $('#sig-apply').addEventListener('click', async () => {
     const cb = page.getCropBox();
     const rot = ((page.getRotation().angle % 360) + 360) % 360;
     const W = cb.width, H = cb.height;
-    const [vw, vh] = rot % 180 === 0 ? [W, H] : [H, W]; // rozměry tak, jak stránku vidíte
+    const [vw, vh] = rot % 180 === 0 ? [W, H] : [H, W]; // size as the page is displayed
     const { w, h } = overlaySize();
     const a = sign.pos.x * vw, b = sign.pos.y * vh, iw = w * vw, ih = h * vh;
-    // převod z „viditelných“ souřadnic (levý horní roh) do souřadnic PDF podle otočení stránky
+    // convert displayed (top-left) coordinates to PDF coordinates, honouring page rotation
     let x, y;
     if (rot === 0) { x = a; y = H - b - ih; }
     else if (rot === 90) { x = b + ih; y = a; }
@@ -542,10 +542,10 @@ $('#sig-apply').addEventListener('click', async () => {
     page.drawImage(img, { x: cb.x + x, y: cb.y + y, width: iw, height: ih, rotate: degrees(rot) });
     sign.history.push(await doc.save());
     await reloadSignDoc();
-    setStatus(status, 'Podpis vložen. Můžete přidat další nebo PDF stáhnout.', 'ok');
+    setStatus(status, 'Signature added. Add another one or download the PDF.', 'ok');
   } catch (e) {
     console.error(e);
-    setStatus(status, 'Chyba: ' + e.message, 'err');
+    setStatus(status, 'Error: ' + e.message, 'err');
   }
 });
 
@@ -555,9 +555,9 @@ $('#sig-undo').addEventListener('click', async () => {
 });
 
 $('#sig-download').addEventListener('click', () => {
-  downloadBlob(new Blob([currentBytes()], { type: 'application/pdf' }), baseName(sign.file.name) + '-podepsano.pdf');
+  downloadBlob(new Blob([currentBytes()], { type: 'application/pdf' }), baseName(sign.file.name) + '-signed.pdf');
 });
 
 window.addEventListener('resize', positionOverlay);
 
-setupTabs($('#pdf-app'), name => { if (name === 'podepsat' && sign.pdf) setupPad(); });
+setupTabs($('#pdf-app'), name => { if (name === 'sign' && sign.pdf) setupPad(); });

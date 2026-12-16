@@ -1,18 +1,20 @@
-// ===== Faktura s QR platbou =====
-import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL } from './common.js';
-import { drawQr, toIban, spayd } from './qrlib.js';
+// ===== Invoice generator with a payment QR code =====
+import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, plural } from './common.js';
+import { drawQr, toIban, spayd, epc } from './qrlib.js';
 
-const VAT_RATES = [21, 12, 0];
-const money = n => new Intl.NumberFormat('cs-CZ', { style: 'currency', currency: 'CZK' }).format(n || 0);
-const num = n => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 3 }).format(n || 0);
+const money = n => {
+  try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: inv.currency || 'EUR' }).format(n || 0); }
+  catch { return (n || 0).toFixed(2) + ' ' + inv.currency; }
+};
+const num = n => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3 }).format(n || 0);
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const czDate = s => s ? new Date(s + 'T12:00').toLocaleDateString('cs-CZ') : '';
+const fmtDate = s => s ? new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
 
 const DEFAULT_SUPPLIER = {
-  name: '', address: '', ico: '', dic: '', vatPayer: false, account: '', email: '', phone: '',
-  registry: 'Fyzická osoba zapsaná v živnostenském rejstříku.', logo: '', stamp: '',
+  name: '', address: '', ico: '', dic: '', vatPayer: false, account: '', bic: '', email: '', phone: '',
+  registry: '', logo: '', stamp: '',
 };
 
 let history = store.get('inv-history', []);
@@ -23,22 +25,24 @@ function nextNumber() {
   return `${y}${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0')}`;
 }
 
+const newItem = () => ({ desc: '', qty: 1, unit: 'pcs', price: 0, vat: store.get('inv-rate', 20) });
+
 function newInvoice() {
   const today = iso(new Date());
   const number = nextNumber();
   return {
     customer: { name: '', address: '', ico: '', dic: '' },
-    number, vs: number.replace(/\D/g, ''), issued: today, due: addDays(today, 14), taxDate: today,
-    payment: 'Převodem', color: store.get('inv-color', '#2f4fb5'),
-    items: [{ desc: '', qty: 1, unit: 'ks', price: 0, vat: 21 }],
+    number, vs: number, issued: today, due: addDays(today, 14), taxDate: today,
+    currency: store.get('inv-currency', 'EUR'), payment: 'Bank transfer', color: store.get('inv-color', '#1f5230'),
+    items: [newItem()],
     note: '',
   };
 }
 
 let supplier = Object.assign({}, DEFAULT_SUPPLIER, store.get('inv-supplier', {}));
-let inv = store.get('inv-draft', null) || newInvoice();
+let inv = Object.assign(newInvoice(), store.get('inv-draft', {}));
 
-// ---------- formulář ----------
+// ---------- form ----------
 function getVal(path) {
   const [root, key] = path.split('.');
   if (root === 'supplier') return supplier[key];
@@ -71,12 +75,12 @@ function renderItems() {
   const vat = supplier.vatPayer;
   $('#items').innerHTML = inv.items.map((it, i) => `
     <div class="item-row${vat ? '' : ' no-vat'}">
-      <div class="field f-desc"><label>Popis</label><input type="text" data-it="${i}.desc" value="${esc(it.desc)}" placeholder="Např. Tvorba webu"></div>
-      <div class="field"><label>Množství</label><input type="number" step="any" data-it="${i}.qty" value="${esc(it.qty)}"></div>
-      <div class="field"><label>Jednotka</label><input type="text" data-it="${i}.unit" value="${esc(it.unit)}"></div>
-      <div class="field"><label>Cena / j.</label><input type="number" step="any" data-it="${i}.price" value="${esc(it.price)}"></div>
-      ${vat ? `<div class="field"><label>DPH</label><select data-it="${i}.vat">${VAT_RATES.map(r => `<option value="${r}"${+it.vat === r ? ' selected' : ''}>${r} %</option>`).join('')}</select></div>` : ''}
-      <button class="btn btn-danger btn-sm" data-del-item="${i}" title="Odebrat" ${inv.items.length === 1 ? 'disabled' : ''}>✕</button>
+      <div class="field f-desc"><label>Description</label><input type="text" data-it="${i}.desc" value="${esc(it.desc)}" placeholder="e.g. Website design"></div>
+      <div class="field"><label>Quantity</label><input type="number" step="any" data-it="${i}.qty" value="${esc(it.qty)}"></div>
+      <div class="field"><label>Unit</label><input type="text" data-it="${i}.unit" value="${esc(it.unit)}"></div>
+      <div class="field"><label>Unit price</label><input type="number" step="any" data-it="${i}.price" value="${esc(it.price)}"></div>
+      ${vat ? `<div class="field"><label>VAT %</label><input type="number" step="any" min="0" data-it="${i}.vat" value="${esc(it.vat)}"></div>` : ''}
+      <button class="btn btn-danger btn-sm" data-del-item="${i}" title="Remove" ${inv.items.length === 1 ? 'disabled' : ''}>✕</button>
     </div>`).join('');
 }
 
@@ -88,9 +92,9 @@ form.addEventListener('input', e => {
     const prevNumber = inv.number;
     setVal(el.dataset.bind, v);
     if (el.dataset.bind === 'supplier.vatPayer') { renderItems(); updateVatUI(); }
-    // variabilní symbol sleduje číslo faktury, dokud ho uživatel nezmění
-    if (el.dataset.bind === 'number' && inv.vs === prevNumber.replace(/\D/g, '')) {
-      inv.vs = v.replace(/\D/g, '');
+    // the payment reference follows the invoice number until the user changes it
+    if (el.dataset.bind === 'number' && inv.vs === prevNumber) {
+      inv.vs = v;
       $('[data-bind="vs"]').value = inv.vs;
     }
     if (el.dataset.bind === 'issued' && v) {
@@ -100,6 +104,7 @@ form.addEventListener('input', e => {
   } else if (el.dataset.it) {
     const [i, key] = el.dataset.it.split('.');
     inv.items[+i][key] = ['qty', 'price', 'vat'].includes(key) ? (el.value === '' ? '' : parseFloat(el.value)) : el.value;
+    if (key === 'vat' && el.value !== '') store.set('inv-rate', parseFloat(el.value));
   } else return;
   changed();
 });
@@ -111,12 +116,12 @@ form.addEventListener('click', e => {
   if (b.dataset.ares) aresLookup(b.dataset.ares);
 });
 $('#add-item').addEventListener('click', () => {
-  inv.items.push({ desc: '', qty: 1, unit: 'ks', price: 0, vat: 21 });
+  inv.items.push(newItem());
   renderItems(); changed();
   $$('#items [data-it$=".desc"]').pop()?.focus();
 });
 
-// Logo a razítko (zmenšené, aby se vešly do úložiště)
+// Logo and stamp (scaled down to fit in browser storage)
 async function loadSmallImage(file, max) {
   const img = new Image();
   img.src = await readAsDataURL(file);
@@ -132,7 +137,7 @@ $('#stamp-file').addEventListener('change', async e => { if (e.target.files[0]) 
 $('#logo-del').addEventListener('click', () => { supplier.logo = ''; $('#logo-file').value = ''; changed(); });
 $('#stamp-del').addEventListener('click', () => { supplier.stamp = ''; $('#stamp-file').value = ''; changed(); });
 
-// ---------- ARES (veřejný registr firem) ----------
+// ---------- ARES (public Czech business register) ----------
 function aresAddress(s) {
   if (!s) return '';
   const street = s.nazevUlice || s.nazevCastiObce || s.nazevObce || '';
@@ -148,11 +153,11 @@ async function aresLookup(who) {
   const target = who === 'supplier' ? supplier : inv.customer;
   const ico = String(target.ico || '').replace(/\D/g, '').padStart(8, '0');
   const msg = $('#ares-status');
-  if (!/^\d{8}$/.test(ico) || ico === '00000000') { msg.textContent = '⚠️ Zadejte platné IČO (8 číslic).'; return; }
-  msg.textContent = 'Hledám v registru ARES…';
+  if (!/^\d{8}$/.test(ico) || ico === '00000000') { msg.textContent = '⚠ ARES looks up Czech companies. Enter a valid 8-digit company number (IČO).'; return; }
+  msg.textContent = 'Searching the ARES register…';
   try {
     const res = await fetch(`https://ares.gov.cz/ekonomicke-subjekty-v-be/rest/ekonomicke-subjekty/${ico}`, { headers: { Accept: 'application/json' } });
-    if (res.status === 404) { msg.textContent = '⚠️ Subjekt s tímto IČO v ARES není.'; return; }
+    if (res.status === 404) { msg.textContent = '⚠ No company with this number in ARES.'; return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const d = await res.json();
     target.ico = ico;
@@ -161,14 +166,14 @@ async function aresLookup(who) {
     target.dic = d.dic || '';
     if (who === 'supplier') supplier.vatPayer = !!d.dic && (d.seznamRegistraci?.stavZdrojeDph === 'AKTIVNI' || supplier.vatPayer);
     fillForm(); changed();
-    msg.textContent = `✓ Doplněno z ARES: ${d.obchodniJmeno}`;
+    msg.textContent = `✓ Filled in from ARES: ${d.obchodniJmeno}`;
   } catch (e) {
     console.error(e);
-    msg.textContent = '⚠️ Registr ARES teď neodpovídá. Vyplňte údaje ručně.';
+    msg.textContent = '⚠ The ARES register is not responding. Please fill in the details by hand.';
   }
 }
 
-// ---------- výpočty ----------
+// ---------- calculations ----------
 function totals() {
   const vat = supplier.vatPayer;
   const lines = inv.items.map(it => {
@@ -189,16 +194,30 @@ function totals() {
   return { lines, byRate, base: r2(sumBase), vat: r2(sumVat), total: r2(sumBase + sumVat) };
 }
 
-// ---------- náhled ----------
-let qrDataUrl = '';
+// ---------- preview ----------
+let qrDataUrl = '', qrLabel = '';
+const isTransfer = () => inv.payment === 'Bank transfer';
 function buildQr(t) {
-  qrDataUrl = '';
-  $('#acc-err').textContent = '';
-  if (!supplier.account || t.total <= 0 || inv.payment !== 'Převodem') return;
+  qrDataUrl = qrLabel = '';
+  const hint = $('#acc-err');
+  hint.textContent = '';
+  if (!supplier.account || t.total <= 0 || !isTransfer()) return;
   const r = toIban(supplier.account);
-  if (r.error) { $('#acc-err').textContent = '⚠️ ' + r.error + ' QR platba se nevytvoří.'; return; }
+  if (r.error) { hint.textContent = '⚠ ' + r.error + ' No payment QR code will be added.'; return; }
+  let payload = '';
+  if (r.iban.startsWith('CZ') && ['CZK', 'EUR'].includes(inv.currency)) {
+    payload = spayd({ iban: r.iban, amount: t.total, vs: inv.vs, due: inv.due, message: `Invoice ${inv.number}`, name: supplier.name, currency: inv.currency });
+    qrLabel = 'QR Platba';
+  } else if (inv.currency === 'EUR') {
+    if (!supplier.name) { hint.textContent = 'Add your name above to get a SEPA payment QR code.'; return; }
+    payload = epc({ iban: r.iban, bic: supplier.bic, name: supplier.name, amount: t.total, message: `Invoice ${inv.number}${inv.vs && inv.vs !== inv.number ? ' ' + inv.vs : ''}` });
+    qrLabel = 'Scan to pay';
+  } else {
+    hint.textContent = 'Payment QR codes are available for EUR invoices (SEPA) and Czech accounts in CZK.';
+    return;
+  }
   const c = document.createElement('canvas');
-  drawQr(c, spayd({ iban: r.iban, amount: t.total, vs: inv.vs, due: inv.due, message: `Faktura ${inv.number}`, name: supplier.name }), { px: 300, margin: 2, ecl: 'M' });
+  drawQr(c, payload, { px: 300, margin: 2, ecl: 'M' });
   qrDataUrl = c.toDataURL('image/png');
 }
 
@@ -207,8 +226,8 @@ const party = (title, p, extra = '') => `
     <h3>${title}</h3>
     <div class="pname">${esc(p.name) || '<span style="color:#9aa1b3">—</span>'}</div>
     ${p.address ? `<div class="pline">${esc(p.address)}</div>` : ''}
-    ${p.ico ? `<div>IČO: ${esc(p.ico)}</div>` : ''}
-    ${p.dic ? `<div>DIČ: ${esc(p.dic)}</div>` : ''}
+    ${p.ico ? `<div>Company no.: ${esc(p.ico)}</div>` : ''}
+    ${p.dic ? `<div>VAT ID: ${esc(p.dic)}</div>` : ''}
     ${extra}
   </div>`;
 
@@ -218,51 +237,54 @@ function render() {
   buildQr(t);
   const rows = t.lines.filter(l => l.desc || l.net).map(l => `
     <tr><td>${esc(l.desc)}</td><td class="num">${num(l.qty)} ${esc(l.unit)}</td><td class="num">${money(l.price)}</td>
-    ${vat ? `<td class="num">${l.rate} %</td>` : ''}<td class="num">${money(l.net)}</td></tr>`).join('')
-    || `<tr><td colspan="${vat ? 5 : 4}" style="color:#9aa1b3">Přidejte položky faktury</td></tr>`;
+    ${vat ? `<td class="num">${num(l.rate)} %</td>` : ''}<td class="num">${money(l.net)}</td></tr>`).join('')
+    || `<tr><td colspan="${vat ? 5 : 4}" style="color:#9aa1b3">Add invoice items</td></tr>`;
 
-  const vatRows = vat ? Object.entries(t.byRate).sort((a, b) => b[0] - a[0]).map(([rate, g]) =>
-    `<tr><td>Základ ${rate} %</td><td class="num">${money(g.base)}</td></tr>` + (+rate ? `<tr><td>DPH ${rate} %</td><td class="num">${money(g.vat)}</td></tr>` : '')).join('') : '';
+  const vatRows = vat ? `<tr><td>Subtotal</td><td class="num">${money(t.base)}</td></tr>` +
+    Object.entries(t.byRate).filter(([rate]) => +rate).sort((a, b) => b[0] - a[0]).map(([rate, g]) =>
+      `<tr><td>VAT ${num(+rate)} % on ${money(g.base)}</td><td class="num">${money(g.vat)}</td></tr>`).join('') : '';
 
   const contacts = [supplier.email, supplier.phone].filter(Boolean).map(esc).join(' · ');
+  const transfer = isTransfer() && supplier.account;
   $('#paper').innerHTML = `
   <div class="inv" style="--accent:${esc(inv.color)}">
     <div class="inv-head">
       <div>
-        <h1>Faktura</h1>
-        <div class="inv-no">${vat ? 'Daňový doklad ' : ''}č. ${esc(inv.number)}</div>
+        <h1>${vat ? 'VAT invoice' : 'Invoice'}</h1>
+        <div class="inv-no">No. ${esc(inv.number)}</div>
       </div>
       ${supplier.logo ? `<img class="logo-img" src="${supplier.logo}" alt="">` : ''}
     </div>
     <div class="parties">
-      ${party('Dodavatel', supplier, `<div>${vat ? '' : 'Není plátce DPH'}</div>${contacts ? `<div>${contacts}</div>` : ''}`)}
-      ${party('Odběratel', inv.customer)}
+      ${party('From', supplier, contacts ? `<div>${contacts}</div>` : '')}
+      ${party('Bill to', inv.customer)}
     </div>
     <div class="meta-grid">
       <div class="box"><dl class="kv">
-        ${supplier.account && inv.payment === 'Převodem' ? `<dt>Bankovní účet</dt><dd>${esc(supplier.account)}</dd>` : ''}
-        ${inv.vs ? `<dt>Variabilní symbol</dt><dd>${esc(inv.vs)}</dd>` : ''}
-        <dt>Forma úhrady</dt><dd>${esc(inv.payment)}</dd>
+        ${transfer ? `<dt>${/^[A-Z]{2}\d/i.test(supplier.account.trim()) ? 'IBAN' : 'Account'}</dt><dd>${esc(supplier.account)}</dd>` : ''}
+        ${transfer && supplier.bic ? `<dt>BIC</dt><dd>${esc(supplier.bic)}</dd>` : ''}
+        ${inv.vs ? `<dt>Reference</dt><dd>${esc(inv.vs)}</dd>` : ''}
+        <dt>Payment</dt><dd>${esc(inv.payment)}</dd>
       </dl></div>
       <div class="box"><dl class="kv">
-        <dt>Datum vystavení</dt><dd>${czDate(inv.issued)}</dd>
-        ${vat ? `<dt>Datum zdan. plnění</dt><dd>${czDate(inv.taxDate)}</dd>` : ''}
-        <dt>Datum splatnosti</dt><dd>${czDate(inv.due)}</dd>
+        <dt>Issue date</dt><dd>${fmtDate(inv.issued)}</dd>
+        ${vat ? `<dt>Tax point</dt><dd>${fmtDate(inv.taxDate)}</dd>` : ''}
+        <dt>Due date</dt><dd>${fmtDate(inv.due)}</dd>
       </dl></div>
     </div>
     <table>
-      <thead><tr><th>Popis</th><th class="num">Množství</th><th class="num">${vat ? 'Cena bez DPH' : 'Cena / j.'}</th>${vat ? '<th class="num">DPH</th>' : ''}<th class="num">${vat ? 'Základ' : 'Celkem'}</th></tr></thead>
+      <thead><tr><th>Description</th><th class="num">Quantity</th><th class="num">${vat ? 'Unit price excl. VAT' : 'Unit price'}</th>${vat ? '<th class="num">VAT</th>' : ''}<th class="num">${vat ? 'Net amount' : 'Amount'}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="totals">
-      <div class="qr">${qrDataUrl ? `<img src="${qrDataUrl}" alt="QR platba">QR Platba` : ''}</div>
+      <div class="qr">${qrDataUrl ? `<img src="${qrDataUrl}" alt="Payment QR code">${qrLabel}` : ''}</div>
       <table class="sum-table"><tbody>
         ${vatRows}
-        <tr class="grand"><td>Celkem k úhradě</td><td class="num">${money(t.total)}</td></tr>
+        <tr class="grand"><td>Total due</td><td class="num">${money(t.total)}</td></tr>
       </tbody></table>
     </div>
     ${inv.note ? `<div class="note">${esc(inv.note)}</div>` : ''}
-    <div class="sign"><div>${supplier.stamp ? `<img class="stamp" src="${supplier.stamp}" alt="">` : ''}Razítko a podpis dodavatele</div></div>
+    <div class="sign"><div>${supplier.stamp ? `<img class="stamp" src="${supplier.stamp}" alt="">` : ''}Authorised signature</div></div>
     ${supplier.registry ? `<div class="footer-line">${esc(supplier.registry)}</div>` : ''}
   </div>`;
   fitPaper();
@@ -274,7 +296,7 @@ function fitPaper() {
 }
 window.addEventListener('resize', fitPaper);
 
-// ---------- ukládání a historie ----------
+// ---------- saving and history ----------
 let saveTimer;
 function changed() {
   render();
@@ -282,19 +304,20 @@ function changed() {
   saveTimer = setTimeout(() => {
     const ok = store.set('inv-supplier', supplier) && store.set('inv-draft', inv);
     store.set('inv-color', inv.color);
-    $('#inv-msg').textContent = ok ? '' : '⚠️ Nepodařilo se uložit, úložiště prohlížeče je plné (zkuste menší logo).';
+    store.set('inv-currency', inv.currency);
+    $('#inv-msg').textContent = ok ? '' : '⚠ Could not save: browser storage is full (try a smaller logo).';
   }, 400);
 }
 
 function renderHistory() {
   $('#hist-count').textContent = history.length;
   $('#history').innerHTML = history.length ? history.map((h, i) => `
-    <li><span><b>${esc(h.number)}</b> · ${esc(h.customer?.name || '—')} · ${money(h.total)} · ${czDate(h.issued)}</span>
-      <button class="btn btn-secondary btn-sm" data-load="${i}">Otevřít</button>
-      <button class="btn btn-secondary btn-sm" data-copy="${i}" title="Nová faktura se stejným odběratelem a položkami">Kopie</button>
-      <button class="btn btn-danger btn-sm" data-hdel="${i}" title="Smazat">✕</button></li>`).join('')
-    : '<li><span class="muted">Zatím žádné uložené faktury.</span></li>';
-  // seznam odběratelů pro našeptávání
+    <li><span><b>${esc(h.number)}</b> · ${esc(h.customer?.name || '—')} · ${esc(h.totalText || h.total)} · ${fmtDate(h.issued)}</span>
+      <button class="btn btn-secondary btn-sm" data-load="${i}">Open</button>
+      <button class="btn btn-secondary btn-sm" data-copy="${i}" title="New invoice with the same client and items">Copy</button>
+      <button class="btn btn-danger btn-sm" data-hdel="${i}" title="Delete">✕</button></li>`).join('')
+    : '<li><span class="muted">No saved invoices yet.</span></li>';
+  // known clients for autocomplete
   const seen = new Map();
   history.forEach(h => h.customer?.name && seen.set(h.customer.name, h.customer));
   $('#customers').innerHTML = [...seen.keys()].map(n => `<option value="${esc(n)}">`).join('');
@@ -302,7 +325,7 @@ function renderHistory() {
 }
 let knownCustomers = new Map();
 
-// výběr známého odběratele doplní jeho údaje
+// picking a known client fills in their details
 $('[data-bind="customer.name"]').addEventListener('change', e => {
   const c = knownCustomers.get(e.target.value);
   if (c) { inv.customer = { ...c }; fillForm(); changed(); }
@@ -310,10 +333,10 @@ $('[data-bind="customer.name"]').addEventListener('change', e => {
 
 function saveToHistory() {
   const t = totals();
-  const entry = { ...structuredClone(inv), total: t.total, savedAt: Date.now() };
+  const entry = { ...structuredClone(inv), total: t.total, totalText: money(t.total), savedAt: Date.now() };
   const i = history.findIndex(h => h.number === inv.number);
   if (i >= 0) history[i] = entry; else history.unshift(entry);
-  history.sort((a, b) => String(b.number).localeCompare(String(a.number), 'cs', { numeric: true }));
+  history.sort((a, b) => String(b.number).localeCompare(String(a.number), 'en', { numeric: true }));
   const ok = store.set('inv-history', history);
   renderHistory();
   return ok;
@@ -322,16 +345,20 @@ function saveToHistory() {
 $('#history').addEventListener('click', e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.load) { const { total, savedAt, ...rest } = history[+b.dataset.load]; inv = structuredClone(rest); fillForm(); changed(); }
+  if (b.dataset.load) {
+    const { total, totalText, savedAt, ...rest } = history[+b.dataset.load];
+    inv = Object.assign(newInvoice(), structuredClone(rest)); fillForm(); changed();
+  }
   if (b.dataset.copy) {
     const src = history[+b.dataset.copy];
     inv = newInvoice();
     inv.customer = structuredClone(src.customer);
     inv.items = structuredClone(src.items);
+    inv.currency = src.currency || inv.currency;
     inv.note = src.note;
     fillForm(); changed();
   }
-  if (b.dataset.hdel && confirm(`Smazat fakturu ${history[+b.dataset.hdel].number} z historie? Tento krok nejde vrátit.`)) {
+  if (b.dataset.hdel && confirm(`Delete invoice ${history[+b.dataset.hdel].number} from the history? This cannot be undone.`)) {
     history.splice(+b.dataset.hdel, 1);
     store.set('inv-history', history);
     renderHistory();
@@ -339,21 +366,21 @@ $('#history').addEventListener('click', e => {
 });
 
 $('#inv-save').addEventListener('click', () => {
-  $('#inv-msg').textContent = saveToHistory() ? `✓ Faktura ${inv.number} je uložená v historii.` : '⚠️ Uložení se nepodařilo.';
+  $('#inv-msg').textContent = saveToHistory() ? `✓ Invoice ${inv.number} is saved in your history.` : '⚠ Saving failed.';
 });
 $('#inv-new').addEventListener('click', () => {
   inv = newInvoice(); fillForm(); changed();
-  $('#inv-msg').textContent = 'Nová faktura připravena.';
+  $('#inv-msg').textContent = 'New invoice ready.';
 });
 $('#inv-pdf').addEventListener('click', () => {
   if (!supplier.name || !inv.customer.name) {
-    if (!confirm('Chybí jméno dodavatele nebo odběratele. Pokračovat?')) return;
+    if (!confirm('Your name or the client name is missing. Continue anyway?')) return;
   }
   saveToHistory();
-  printElement($('#paper'), `Faktura ${inv.number}`);
+  printElement($('#paper'), `Invoice ${inv.number}`);
 });
 $('#hist-export').addEventListener('click', () => {
-  downloadBlob(new Blob([JSON.stringify({ supplier, history }, null, 2)], { type: 'application/json' }), 'faktury-zaloha.json');
+  downloadBlob(new Blob([JSON.stringify({ supplier, history }, null, 2)], { type: 'application/json' }), 'invoices-backup.json');
 });
 $('#hist-import').addEventListener('change', async e => {
   const f = e.target.files[0];
@@ -367,8 +394,8 @@ $('#hist-import').addEventListener('change', async e => {
     store.set('inv-history', history);
     store.set('inv-supplier', supplier);
     fillForm(); changed();
-    $('#inv-msg').textContent = `✓ Obnoveno, v historii je ${history.length} faktur.`;
-  } catch { alert('Soubor se nepodařilo načíst. Je to záloha faktur z tohoto webu?'); }
+    $('#inv-msg').textContent = `✓ Restored. Your history now has ${plural(history.length, 'invoice')}.`;
+  } catch { alert('Could not read the file. Is it an invoice backup from this site?'); }
   e.target.value = '';
 });
 

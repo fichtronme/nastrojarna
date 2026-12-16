@@ -1,76 +1,84 @@
 <!DOCTYPE html>
-<html lang="cs">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Nástrojárna – PDF, obrázky, faktury a životopis zdarma online</title>
-  <meta name="description" content="Bezplatné online nástroje v češtině: úpravy PDF, komprese a převod obrázků, odstranění pozadí, životopis, faktura s QR platbou a generátor QR kódů. Bez registrace, soubory neopouštějí váš počítač.">
-  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🧰</text></svg>">
+  <title>Ivy Tools – free PDF, image, resume, invoice and QR tools</title>
+  <meta name="description" content="Free online tools that run in your browser: edit PDFs, compress and convert images, remove photo backgrounds, build a resume, create invoices with QR payment and generate QR codes. No sign-up, no uploads.">
+  <meta name="theme-color" content="#ece6d3" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <script>try{var t=localStorage.getItem('ivy:theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <header id="site-header"></header>
 
   <main class="container">
-    <section class="page-head">
-      <h1>Placené nástroje, tady zdarma</h1>
-      <p class="lead">Upravte PDF, zmenšete fotky, odstraňte pozadí, napište životopis nebo vystavte fakturu s QR platbou. Bez registrace, bez vodoznaku a bez limitů. Všechno se zpracuje přímo ve vašem prohlížeči, takže vaše soubory nikam neodcházejí.</p>
-      <div class="badges">
-        <span class="badge">✓ Zdarma</span>
-        <span class="badge">✓ Bez registrace</span>
-        <span class="badge">✓ Soubory zůstávají u vás</span>
-        <span class="badge">✓ Bez vodoznaku</span>
+    <section class="hero">
+      <div class="ivy ivy-a" data-w="240" data-h="470" data-leaves="7" data-seed="3"></div>
+      <div class="ivy ivy-b" data-w="220" data-h="380" data-leaves="6" data-seed="11"></div>
+      <div class="hero-text">
+        <h1>Paid elsewhere.<br>Free here.</h1>
+        <p class="lead">Edit a <a href="pdf.html">PDF</a>, shrink a <a href="images.html">photo</a>, cut out a <a href="background-remover.html">background</a>, write a <a href="resume.html">resume</a> or send an <a href="invoice.html">invoice</a>. Everything runs in your browser, so <span class="dotted">your files never leave your device</span>.</p>
+        <div class="badges">
+          <span class="badge">Free</span>
+          <span class="badge">No sign-up</span>
+          <span class="badge">No uploads</span>
+          <span class="badge">No watermarks</span>
+        </div>
       </div>
     </section>
 
     <div class="ad-slot" data-slot="top"></div>
 
+    <p class="section-label">The tools</p>
     <section class="grid grid-3">
       <a class="card tool-card" href="pdf.html">
-        <div class="icon">📄</div>
-        <h2>Úpravy PDF</h2>
-        <p>Spojení, rozdělení, zmenšení, převod na obrázky a podpis PDF dokumentů.</p>
-        <span class="free">Otevřít nástroj →</span>
+        <div class="icon" data-icon="pdf"></div>
+        <h2>PDF tools</h2>
+        <p>Merge, split, compress, convert to images and sign PDF documents.</p>
+        <span class="free">Open tool</span>
       </a>
-      <a class="card tool-card" href="obrazky.html">
-        <div class="icon">🖼️</div>
-        <h2>Úpravy obrázků</h2>
-        <p>Zmenšení, oříznutí, komprese, převod HEIC na JPG, WebP na PNG a odstranění EXIF dat.</p>
-        <span class="free">Otevřít nástroj →</span>
+      <a class="card tool-card" href="images.html">
+        <div class="icon" data-icon="image"></div>
+        <h2>Image tools</h2>
+        <p>Resize, crop and compress photos, convert HEIC to JPG or WebP to PNG, strip EXIF data.</p>
+        <span class="free">Open tool</span>
       </a>
-      <a class="card tool-card" href="pozadi.html">
-        <div class="icon">✂️</div>
-        <h2>Odstranění pozadí</h2>
-        <p>Umělá inteligence odstraní pozadí z fotky během pár sekund. Přímo v prohlížeči.</p>
-        <span class="free">Otevřít nástroj →</span>
+      <a class="card tool-card" href="background-remover.html">
+        <div class="icon" data-icon="cutout"></div>
+        <h2>Background remover</h2>
+        <p>AI removes the background from a photo in seconds, right in your browser.</p>
+        <span class="free">Open tool</span>
       </a>
-      <a class="card tool-card" href="zivotopis.html">
-        <div class="icon">👔</div>
-        <h2>Životopis</h2>
-        <p>Profesionální šablony a stažení do PDF bez placení. Rozpracovaný životopis se sám ukládá.</p>
-        <span class="free">Otevřít nástroj →</span>
+      <a class="card tool-card" href="resume.html">
+        <div class="icon" data-icon="resume"></div>
+        <h2>Resume builder</h2>
+        <p>Professional templates and a free PDF download. Your draft saves itself as you type.</p>
+        <span class="free">Open tool</span>
       </a>
-      <a class="card tool-card" href="faktura.html">
-        <div class="icon">🧾</div>
-        <h2>Faktura pro OSVČ</h2>
-        <p>Faktura s QR platbou, s DPH i bez, doplnění firmy podle IČO a uložená historie faktur.</p>
-        <span class="free">Otevřít nástroj →</span>
+      <a class="card tool-card" href="invoice.html">
+        <div class="icon" data-icon="invoice"></div>
+        <h2>Invoice generator</h2>
+        <p>Invoices with a scan-to-pay QR code, tax rates, any currency and a saved history.</p>
+        <span class="free">Open tool</span>
       </a>
       <a class="card tool-card" href="qr.html">
-        <div class="icon">🔳</div>
-        <h2>Generátor QR kódů</h2>
-        <p>Odkaz, Wi-Fi, vizitka, SMS i QR platba. Kódy fungují napořád a nikdy nevyprší.</p>
-        <span class="free">Otevřít nástroj →</span>
+        <div class="icon" data-icon="qr"></div>
+        <h2>QR code generator</h2>
+        <p>Links, Wi-Fi, contact cards, SMS and payments. The codes never expire.</p>
+        <span class="free">Open tool</span>
       </a>
     </section>
 
     <section class="seo">
-      <h2>Proč je to zdarma?</h2>
-      <p>Web se financuje z reklamy, ne z vašich peněz ani dat. Všechny nástroje běží ve vašem prohlížeči, takže nepotřebujeme drahé servery a nemusíme za nic účtovat. Vaše soubory, faktury ani životopisy nikdy nenahráváme na internet.</p>
-      <h2>Časté otázky</h2>
-      <details><summary>Jsou moje soubory v bezpečí?</summary><p>Ano. Soubory se zpracovávají jen ve vašem počítači nebo telefonu a nikam se neodesílají. Stránku můžete po načtení klidně odpojit od internetu a nástroje budou dál fungovat (kromě prvního stažení AI modelu pro odstranění pozadí).</p></details>
-      <details><summary>Musím se registrovat?</summary><p>Ne. Žádný účet ani e-mail nepotřebujete. Rozpracovaný životopis a faktury se ukládají jen do vašeho prohlížeče.</p></details>
-      <details><summary>Jsou nějaké limity?</summary><p>Ne. Počet souborů ani stažení neomezujeme. Jediným limitem je výkon vašeho zařízení u opravdu velkých souborů.</p></details>
+      <h2>Why is it free?</h2>
+      <p>The site is paid for by ads, not by your money or your data. Every tool runs inside your browser, so there are no expensive servers to pay for and nothing to charge you for. Your files, invoices and resumes are never uploaded anywhere.</p>
+      <h2>Questions</h2>
+      <details><summary>Are my files safe?</summary><p>Yes. Files are processed only on your computer or phone and are never sent anywhere. Once a page has loaded you can even go offline and the tools keep working (except for the first download of the AI model used by the background remover).</p></details>
+      <details><summary>Do I need an account?</summary><p>No. You don't need an account or an email address. Your resume draft and invoices are stored only in your browser.</p></details>
+      <details><summary>Are there any limits?</summary><p>No. There is no cap on the number of files or downloads. The only limit is how powerful your device is when you work with very large files.</p></details>
     </section>
 
     <div class="ad-slot" data-slot="bottom"></div>

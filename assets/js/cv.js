@@ -1,64 +1,64 @@
-// ===== Životopis =====
+// ===== Resume builder =====
 import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL } from './common.js';
 
 const LISTS = {
   experience: {
-    label: 'Zaměstnání',
+    label: 'Job',
     fields: [
-      { key: 'role', label: 'Pozice', half: true },
-      { key: 'company', label: 'Firma', half: true },
-      { key: 'from', label: 'Od', half: true, ph: '03/2021' },
-      { key: 'to', label: 'Do', half: true, ph: 'dosud' },
-      { key: 'desc', label: 'Náplň práce a výsledky', area: true, ph: 'Každý bod na nový řádek' },
+      { key: 'role', label: 'Job title', half: true },
+      { key: 'company', label: 'Company', half: true },
+      { key: 'from', label: 'From', half: true, ph: '03/2021' },
+      { key: 'to', label: 'To', half: true, ph: 'Present' },
+      { key: 'desc', label: 'Responsibilities and results', area: true, ph: 'One point per line' },
     ],
   },
   education: {
-    label: 'Škola',
+    label: 'School',
     fields: [
-      { key: 'school', label: 'Škola', half: true },
-      { key: 'field', label: 'Obor / titul', half: true },
-      { key: 'from', label: 'Od', half: true, ph: '2015' },
-      { key: 'to', label: 'Do', half: true, ph: '2019' },
-      { key: 'desc', label: 'Poznámka', area: true },
+      { key: 'school', label: 'School', half: true },
+      { key: 'field', label: 'Degree / subject', half: true },
+      { key: 'from', label: 'From', half: true, ph: '2015' },
+      { key: 'to', label: 'To', half: true, ph: '2019' },
+      { key: 'desc', label: 'Notes', area: true },
     ],
   },
   languages: {
-    label: 'Jazyk',
+    label: 'Language',
     fields: [
-      { key: 'name', label: 'Jazyk', half: true, ph: 'Angličtina' },
-      { key: 'level', label: 'Úroveň', half: true, ph: 'B2 – pokročilý' },
+      { key: 'name', label: 'Language', half: true, ph: 'Spanish' },
+      { key: 'level', label: 'Level', half: true, ph: 'B2 – upper intermediate' },
     ],
   },
 };
 
 const EMPTY = () => ({
-  template: 'modern', color: '#2f4fb5',
+  template: 'modern', color: '#1f5230',
   personal: { name: '', title: '', email: '', phone: '', city: '', web: '', photo: '' },
   summary: '', experience: [{}], education: [{}], languages: [{}],
   skills: '', courses: '', interests: '', driving: false,
 });
 
 const SAMPLE = {
-  template: 'modern', color: '#2f4fb5',
-  personal: { name: 'Jana Nováková', title: 'Marketingová specialistka', email: 'jana.novakova@example.cz', phone: '+420 777 123 456', city: 'Brno', web: 'linkedin.com/in/jananovakova', photo: '' },
-  summary: 'Marketingová specialistka s 6 lety praxe v online marketingu a správě sociálních sítí. Mám ráda čísla, testování a kampaně, které přinášejí měřitelné výsledky. Hledám pozici, kde budu moct vést menší tým.',
+  template: 'modern', color: '#1f5230',
+  personal: { name: 'Jane Smith', title: 'Marketing Specialist', email: 'jane.smith@example.com', phone: '+44 7700 900123', city: 'Manchester', web: 'linkedin.com/in/janesmith', photo: '' },
+  summary: 'Marketing specialist with 6 years of experience in online marketing and social media. I love numbers, testing and campaigns that deliver measurable results. Looking for a role where I can lead a small team.',
   experience: [
-    { role: 'Online marketing specialistka', company: 'E-shop Zahrada s.r.o.', from: '03/2021', to: 'dosud', desc: '- Vedení kampaní na Google Ads a Meta s rozpočtem 400 000 Kč měsíčně\n- Zvýšení tržeb z PPC o 38 % za rok při stejném rozpočtu\n- Zavedení e-mailového marketingu od nuly (25 000 odběratelů)' },
-    { role: 'Junior marketér', company: 'Agentura Kreativ', from: '09/2018', to: '02/2021', desc: '- Správa sociálních sítí pro 8 klientů\n- Tvorba obsahu a reportů výkonu kampaní' },
+    { role: 'Online Marketing Specialist', company: 'Garden Store Ltd', from: '03/2021', to: 'Present', desc: '- Ran Google Ads and Meta campaigns with a monthly budget of £15,000\n- Grew PPC revenue by 38 % in a year on the same budget\n- Built email marketing from scratch (25,000 subscribers)' },
+    { role: 'Junior Marketer', company: 'Kreativ Agency', from: '09/2018', to: '02/2021', desc: '- Managed social media for 8 clients\n- Created content and campaign performance reports' },
   ],
   education: [
-    { school: 'Masarykova univerzita, Brno', field: 'Marketingová komunikace (Ing.)', from: '2013', to: '2018', desc: '' },
+    { school: 'University of Leeds', field: 'BA Marketing', from: '2015', to: '2018', desc: '' },
   ],
-  languages: [{ name: 'Angličtina', level: 'C1 – výborně' }, { name: 'Němčina', level: 'A2 – základy' }],
+  languages: [{ name: 'English', level: 'Native' }, { name: 'German', level: 'B1 – intermediate' }],
   skills: 'Google Ads, Meta Ads, Google Analytics 4, Mailchimp, Canva, Excel, Copywriting',
-  courses: 'Google Ads Search certifikace (2024)\nKurz vedení týmu, Czechitas (2023)',
-  interests: 'Běh, fotografie, cestování po Skandinávii',
+  courses: 'Google Ads Search Certification (2024)\nTeam Leadership Course (2023)',
+  interests: 'Running, photography, travelling around Scandinavia',
   driving: true,
 };
 
 let state = Object.assign(EMPTY(), store.get('cv', {}));
 
-// ---------- pomocné ----------
+// ---------- helpers ----------
 const getPath = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
 function setPath(obj, path, value) {
   const keys = path.split('.');
@@ -68,7 +68,7 @@ function setPath(obj, path, value) {
 const splitList = s => String(s || '').split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
 const filled = obj => Object.values(obj || {}).some(v => String(v || '').trim());
 
-// Popis: řádky začínající "-" nebo "•" se zobrazí jako odrážky
+// Description: lines starting with "-" or "•" become bullet points
 function formatDesc(text) {
   const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
   if (!lines.length) return '';
@@ -84,7 +84,7 @@ function formatDesc(text) {
 
 const dates = (a, b) => [a, b].filter(Boolean).map(esc).join(' – ');
 
-// ---------- formulář ----------
+// ---------- form ----------
 function renderLists() {
   for (const [name, def] of Object.entries(LISTS)) {
     const host = $(`[data-list="${name}"]`);
@@ -92,9 +92,9 @@ function renderLists() {
       <div class="repeat-item">
         <div class="repeat-head"><span>${def.label} ${i + 1}</span>
           <span>
-            <button class="btn btn-secondary btn-sm" data-move="${name}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} title="Nahoru">↑</button>
-            <button class="btn btn-secondary btn-sm" data-move="${name}" data-i="${i}" data-d="1" ${i === state[name].length - 1 ? 'disabled' : ''} title="Dolů">↓</button>
-            <button class="btn btn-danger btn-sm" data-del="${name}" data-i="${i}" title="Odebrat">✕</button>
+            <button class="btn btn-secondary btn-sm" data-move="${name}" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} title="Move up">↑</button>
+            <button class="btn btn-secondary btn-sm" data-move="${name}" data-i="${i}" data-d="1" ${i === state[name].length - 1 ? 'disabled' : ''} title="Move down">↓</button>
+            <button class="btn btn-danger btn-sm" data-del="${name}" data-i="${i}" title="Remove">✕</button>
           </span></div>
         <div class="row">
           ${def.fields.filter(f => f.half).map(f => `<div class="field"><label>${f.label}</label>
@@ -137,7 +137,7 @@ form.addEventListener('click', e => {
   }
 });
 
-// fotka: zmenšíme na 400 px, aby se vešla do úložiště prohlížeče
+// photo: scale down to 400 px so it fits in browser storage
 $('#cv-photo').addEventListener('change', async e => {
   const f = e.target.files[0];
   if (!f) return;
@@ -148,14 +148,14 @@ $('#cv-photo').addEventListener('change', async e => {
   const side = Math.min(img.width, img.height);
   const c = document.createElement('canvas');
   c.width = c.height = Math.round(side * s);
-  // čtvercový výřez ze středu
+  // square crop from the centre
   c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, c.width, c.height);
   state.personal.photo = c.toDataURL('image/jpeg', 0.85);
   changed();
 });
 $('#cv-photo-del').addEventListener('click', () => { state.personal.photo = ''; $('#cv-photo').value = ''; changed(); });
 
-// ---------- náhled ----------
+// ---------- preview ----------
 function sections() {
   const p = state.personal;
   const exp = state.experience.filter(filled);
@@ -167,14 +167,14 @@ function sections() {
     p.email && `✉&nbsp;${esc(p.email)}`, p.phone && `☎&nbsp;${esc(p.phone)}`, p.city && `⌂&nbsp;${esc(p.city)}`, p.web && `🔗&nbsp;${esc(p.web)}`,
   ].filter(Boolean);
   const photo = p.photo ? `<img class="photo" src="${p.photo}" alt="">` : '';
-  const name = esc(p.name) || '<span class="empty-hint">Vaše jméno</span>';
+  const name = esc(p.name) || '<span class="empty-hint">Your name</span>';
 
   const expHtml = exp.map(x => `<div class="item"><div class="item-head"><div><span class="item-title">${esc(x.role)}</span>${x.company ? ` <span class="item-sub">· ${esc(x.company)}</span>` : ''}</div><div class="dates">${dates(x.from, x.to)}</div></div>${formatDesc(x.desc)}</div>`).join('');
   const eduHtml = edu.map(x => `<div class="item"><div class="item-head"><div><span class="item-title">${esc(x.school)}</span></div><div class="dates">${dates(x.from, x.to)}</div></div>${x.field ? `<div class="item-sub">${esc(x.field)}</div>` : ''}${formatDesc(x.desc)}</div>`).join('');
   const langHtml = langs.map(l => `<div class="lang"><span>${esc(l.name)}</span><span class="muted-line">${esc(l.level)}</span></div>`).join('');
   const skillHtml = skills.length ? `<div class="tags">${skills.map(s => `<span class="tag">${esc(s)}</span>`).join('')}</div>` : '';
   const courseHtml = courses.map(c => `<div class="item" style="margin-bottom:4px">${esc(c)}</div>`).join('');
-  const other = [state.driving && 'Řidičský průkaz sk. B'].filter(Boolean);
+  const other = [state.driving && 'Full driving licence'].filter(Boolean);
   return { p, exp, edu, langs, skills, courses, contacts, photo, name, expHtml, eduHtml, langHtml, skillHtml, courseHtml, other };
 }
 
@@ -184,19 +184,19 @@ function tplModern(s) {
   return `<div class="cv cv-modern">
     <aside class="side">
       ${s.photo}
-      ${sec('Kontakt', s.contacts.length ? `<ul class="contact">${s.contacts.map(c => `<li>${c}</li>`).join('')}</ul>` : '')}
-      ${sec('Dovednosti', s.skillHtml)}
-      ${sec('Jazyky', s.langHtml)}
-      ${sec('Kurzy a certifikáty', s.courseHtml)}
-      ${sec('Zájmy', state.interests ? `<div>${esc(state.interests)}</div>` : '')}
-      ${sec('Ostatní', s.other.map(esc).join('<br>'))}
+      ${sec('Contact', s.contacts.length ? `<ul class="contact">${s.contacts.map(c => `<li>${c}</li>`).join('')}</ul>` : '')}
+      ${sec('Skills', s.skillHtml)}
+      ${sec('Languages', s.langHtml)}
+      ${sec('Courses & certificates', s.courseHtml)}
+      ${sec('Interests', state.interests ? `<div>${esc(state.interests)}</div>` : '')}
+      ${sec('Other', s.other.map(esc).join('<br>'))}
     </aside>
     <section class="main">
       <h1>${s.name}</h1>
       ${s.p.title ? `<div class="cv-title">${esc(s.p.title)}</div>` : ''}
-      ${sec('O mně', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
-      ${sec('Pracovní zkušenosti', s.expHtml)}
-      ${sec('Vzdělání', s.eduHtml)}
+      ${sec('About me', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
+      ${sec('Work experience', s.expHtml)}
+      ${sec('Education', s.eduHtml)}
     </section>
   </div>`;
 }
@@ -209,12 +209,12 @@ function tplClassic(s) {
       ${s.p.title ? `<div class="cv-title">${esc(s.p.title)}</div>` : ''}
       ${s.contacts.length ? `<div class="contact-line">${s.contacts.join(' &nbsp;·&nbsp; ')}</div>` : ''}
     </header>
-    ${sec('Profil', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
-    ${sec('Pracovní zkušenosti', s.expHtml)}
-    ${sec('Vzdělání', s.eduHtml)}
+    ${sec('Profile', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
+    ${sec('Work experience', s.expHtml)}
+    ${sec('Education', s.eduHtml)}
     <div class="two">
-      <div>${sec('Dovednosti', s.skillHtml)}${sec('Kurzy a certifikáty', s.courseHtml)}</div>
-      <div>${sec('Jazyky', s.langHtml)}${sec('Zájmy', state.interests ? `<div>${esc(state.interests)}</div>` : '')}${sec('Ostatní', s.other.map(esc).join('<br>'))}</div>
+      <div>${sec('Skills', s.skillHtml)}${sec('Courses & certificates', s.courseHtml)}</div>
+      <div>${sec('Languages', s.langHtml)}${sec('Interests', state.interests ? `<div>${esc(state.interests)}</div>` : '')}${sec('Other', s.other.map(esc).join('<br>'))}</div>
     </div>
   </div>`;
 }
@@ -233,14 +233,14 @@ function tplMinimal(s) {
       ${s.photo}
     </header>
     <hr>
-    ${sec('O mně', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
-    ${sec('Zkušenosti', grid(s.exp, x => `<div class="grid-item"><div class="dates">${dates(x.from, x.to)}</div><div><span class="item-title">${esc(x.role)}</span>${x.company ? ` <span class="item-sub">· ${esc(x.company)}</span>` : ''}${formatDesc(x.desc)}</div></div>`))}
-    ${sec('Vzdělání', grid(s.edu, x => `<div class="grid-item"><div class="dates">${dates(x.from, x.to)}</div><div><span class="item-title">${esc(x.school)}</span>${x.field ? `<div class="item-sub">${esc(x.field)}</div>` : ''}${formatDesc(x.desc)}</div></div>`))}
-    ${s.skills.length ? `<div class="grid-item" style="margin-top:20px"><h2 style="margin:0">Dovednosti</h2><div>${s.skillHtml}</div></div>` : ''}
-    ${s.langs.length ? `<div class="grid-item"><h2 style="margin:0">Jazyky</h2><div>${s.langHtml}</div></div>` : ''}
-    ${s.courses.length ? `<div class="grid-item"><h2 style="margin:0">Kurzy</h2><div>${s.courseHtml}</div></div>` : ''}
-    ${state.interests ? `<div class="grid-item"><h2 style="margin:0">Zájmy</h2><div>${esc(state.interests)}</div></div>` : ''}
-    ${s.other.length ? `<div class="grid-item"><h2 style="margin:0">Ostatní</h2><div>${s.other.map(esc).join('<br>')}</div></div>` : ''}
+    ${sec('About me', state.summary ? `<div>${esc(state.summary)}</div>` : '')}
+    ${sec('Experience', grid(s.exp, x => `<div class="grid-item"><div class="dates">${dates(x.from, x.to)}</div><div><span class="item-title">${esc(x.role)}</span>${x.company ? ` <span class="item-sub">· ${esc(x.company)}</span>` : ''}${formatDesc(x.desc)}</div></div>`))}
+    ${sec('Education', grid(s.edu, x => `<div class="grid-item"><div class="dates">${dates(x.from, x.to)}</div><div><span class="item-title">${esc(x.school)}</span>${x.field ? `<div class="item-sub">${esc(x.field)}</div>` : ''}${formatDesc(x.desc)}</div></div>`))}
+    ${s.skills.length ? `<div class="grid-item" style="margin-top:20px"><h2 style="margin:0">Skills</h2><div>${s.skillHtml}</div></div>` : ''}
+    ${s.langs.length ? `<div class="grid-item"><h2 style="margin:0">Languages</h2><div>${s.langHtml}</div></div>` : ''}
+    ${s.courses.length ? `<div class="grid-item"><h2 style="margin:0">Courses</h2><div>${s.courseHtml}</div></div>` : ''}
+    ${state.interests ? `<div class="grid-item"><h2 style="margin:0">Interests</h2><div>${esc(state.interests)}</div></div>` : ''}
+    ${s.other.length ? `<div class="grid-item"><h2 style="margin:0">Other</h2><div>${s.other.map(esc).join('<br>')}</div></div>` : ''}
   </div>`;
 }
 
@@ -253,40 +253,40 @@ function renderPreview() {
   fitPaper();
 }
 
-// Zmenší náhled A4 tak, aby se vešel do sloupce
+// Scale the A4 preview to fit the column
 function fitPaper() {
   const wrap = $('#paper-wrap'), scaler = $('#paper-scale');
   const avail = wrap.clientWidth - 36;
-  const full = 210 * 96 / 25.4; // 210 mm v px
+  const full = 210 * 96 / 25.4; // 210 mm in px
   scaler.style.zoom = Math.min(1, avail / full);
 }
 window.addEventListener('resize', fitPaper);
 
-// ---------- ukládání ----------
+// ---------- saving ----------
 let saveTimer;
 function changed() {
   renderPreview();
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     const ok = store.set('cv', state);
-    $('#cv-saved').textContent = ok ? '✓ Uloženo v tomto prohlížeči' : '⚠️ Nepodařilo se uložit (možná je fotka příliš velká)';
+    $('#cv-saved').textContent = ok ? '✓ Saved in this browser' : '⚠ Could not save (the photo may be too large)';
   }, 400);
 }
 
 $('#cv-pdf').addEventListener('click', () => {
-  const name = (state.personal.name || 'zivotopis').trim();
-  printElement(paper, `Životopis – ${name}`);
+  const name = (state.personal.name || 'resume').trim();
+  printElement(paper, `Resume – ${name}`);
 });
 $('#cv-sample').addEventListener('click', () => {
-  if (filled(state.personal) && !confirm('Přepsat vaše údaje ukázkou?')) return;
+  if (filled(state.personal) && !confirm('Replace your details with the example?')) return;
   state = structuredClone(SAMPLE); fillForm(); changed();
 });
 $('#cv-reset').addEventListener('click', () => {
-  if (!confirm('Opravdu smazat celý životopis? Tento krok nejde vrátit.')) return;
+  if (!confirm('Delete your whole resume? This cannot be undone.')) return;
   state = EMPTY(); fillForm(); changed();
 });
 $('#cv-export').addEventListener('click', () => {
-  downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'zivotopis-zaloha.json');
+  downloadBlob(new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' }), 'resume-backup.json');
 });
 $('#cv-import').addEventListener('change', async e => {
   const f = e.target.files[0];
@@ -294,7 +294,7 @@ $('#cv-import').addEventListener('change', async e => {
   try {
     state = Object.assign(EMPTY(), JSON.parse(await f.text()));
     fillForm(); changed();
-  } catch { alert('Soubor se nepodařilo načíst. Je to záloha z tohoto webu?'); }
+  } catch { alert('Could not read the file. Is it a backup from this site?'); }
   e.target.value = '';
 });
 

@@ -1,6 +1,6 @@
-/* ===== Šablony životopisu (platí v náhledu i při tisku) ===== */
+/* ===== Resume and invoice templates (used in the preview and in print) ===== */
 .paper-scale { width: 210mm; margin: 0 auto; }
-.cv { --accent: #3b5bdb; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2130; }
+.cv { --accent: #1f5230; font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1d2130; }
 .cv * { box-sizing: border-box; }
 .cv h1 { font-size: 24pt; margin: 0; line-height: 1.1; letter-spacing: -.01em; }
 .cv .cv-title { font-size: 12.5pt; margin-top: 4px; }
@@ -23,7 +23,7 @@
 .cv .muted-line { color: #6b7280; }
 .cv .empty-hint { color: #9aa1b3; font-style: italic; }
 
-/* --- Moderní: barevný boční panel --- */
+/* --- Modern: colored sidebar --- */
 .cv-modern { display: grid; grid-template-columns: 70mm 1fr; min-height: 297mm; }
 .cv-modern .side { background: var(--accent); color: #fff; padding: 14mm 8mm; }
 .cv-modern .side h2 { color: #fff; border-bottom: 1px solid rgba(255,255,255,.35); padding-bottom: 4px; font-size: 10pt; }
@@ -35,7 +35,7 @@
 .cv-modern .main .cv-title { color: var(--accent); font-weight: 600; }
 .cv-modern .main h2 { color: var(--accent); border-bottom: 2px solid var(--accent); padding-bottom: 3px; }
 
-/* --- Klasická --- */
+/* --- Classic --- */
 .cv-classic { padding: 16mm 17mm; }
 .cv-classic header { text-align: center; padding-bottom: 10px; border-bottom: 2px solid var(--accent); }
 .cv-classic header .photo { margin: 0 auto 10px; width: 100px; height: 100px; }
@@ -45,7 +45,7 @@
 .cv-classic .two { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; }
 .cv-classic .tag { background: #f0f2f7; }
 
-/* --- Minimalistická --- */
+/* --- Minimal --- */
 .cv-minimal { padding: 18mm 18mm; }
 .cv-minimal header { display: flex; justify-content: space-between; gap: 20px; align-items: center; margin-bottom: 8px; }
 .cv-minimal h1 { font-size: 28pt; font-weight: 300; }
@@ -60,7 +60,7 @@
 .cv-minimal hr { border: 0; border-top: 1px solid #e2e5ee; margin: 14px 0 0; }
 
 /* --- Faktura --- */
-.inv { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1d2130; padding: 15mm 15mm; --accent: #3b5bdb; }
+.inv { font-family: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; font-size: 10pt; line-height: 1.45; color: #1d2130; padding: 15mm 15mm; --accent: #1f5230; }
 .inv * { box-sizing: border-box; }
 .inv .inv-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; border-bottom: 3px solid var(--accent); padding-bottom: 10px; }
 .inv h1 { font-size: 22pt; margin: 0; color: var(--accent); letter-spacing: -.01em; }
@@ -92,7 +92,7 @@
 .inv .stamp { max-height: 30mm; max-width: 60mm; display: block; margin: 0 auto 4px; }
 
 @media print {
-  /* o kousek menší než A4, aby zaokrouhlení nevytvořilo prázdnou druhou stránku */
+  /* slightly shorter than A4 so rounding never creates an empty second page */
   .cv-modern { min-height: 296mm; }
   .cv-modern .side { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .cv .tag, .inv .box { -webkit-print-color-adjust: exact; print-color-adjust: exact; }

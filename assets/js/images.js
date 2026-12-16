@@ -1,5 +1,5 @@
-// ===== Úpravy obrázků =====
-import { $, esc, formatBytes, downloadBlob, downloadMany, baseName, setStatus, setProgress, makeDropzone, loadScript, canvasToBlob } from './common.js';
+// ===== Image tools =====
+import { $, esc, formatBytes, downloadBlob, downloadMany, baseName, setStatus, setProgress, makeDropzone, loadScript, canvasToBlob, plural } from './common.js';
 
 const HEIC_LIB = 'https://cdn.jsdelivr.net/npm/heic2any@0.0.4/dist/heic2any.min.js';
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
@@ -10,11 +10,11 @@ let nextId = 1;
 
 const isHeic = f => /heic|heif/i.test(f.type) || /\.(heic|heif)$/i.test(f.name);
 
-// Vrátí blob, který prohlížeč umí zobrazit (HEIC převede na JPG)
+// Returns a blob the browser can display (HEIC is converted to JPG)
 async function displayableBlob(item) {
   if (item.displayBlob) return item.displayBlob;
   if (isHeic(item.file)) {
-    try { await createImageBitmap(item.file); item.displayBlob = item.file; } // Safari umí HEIC sám
+    try { await createImageBitmap(item.file); item.displayBlob = item.file; } // Safari decodes HEIC natively
     catch {
       await loadScript(HEIC_LIB);
       let out = await window.heic2any({ blob: item.file, toType: 'image/jpeg', quality: 0.95 });
@@ -29,7 +29,7 @@ async function decode(item) {
   const blob = await displayableBlob(item);
   try { return await createImageBitmap(blob, { imageOrientation: 'from-image' }); }
   catch {
-    // záložní cesta přes <img> (např. některé BMP/ICO)
+    // fallback via <img> (e.g. some BMP/ICO files)
     const url = URL.createObjectURL(blob);
     try {
       const img = new Image();
@@ -55,7 +55,7 @@ async function makeThumb(item) {
     bmp.close?.();
   } catch (e) {
     console.error(e);
-    item.error = 'Tento formát se nepodařilo otevřít.';
+    item.error = 'This format could not be opened.';
   }
   renderList();
 }
@@ -63,11 +63,11 @@ async function makeThumb(item) {
 function renderList() {
   $('#list').innerHTML = items.map(it => `
     <li class="file-item">
-      ${it.thumb ? `<img class="thumb" src="${it.thumb}" alt="">` : `<div class="thumb">${it.error ? '⚠️' : '⏳'}</div>`}
+      ${it.thumb ? `<img class="thumb" src="${it.thumb}" alt="">` : `<div class="thumb">${it.error ? '⚠' : '…'}</div>`}
       <div class="meta"><div class="name">${esc(it.file.name)}</div>
-        <div class="sub">${formatBytes(it.file.size)}${it.w ? ` · ${it.w} × ${it.h} px` : ''}${it.crop ? ' · <b>oříznuto</b>' : ''}${it.error ? ' · ' + it.error : ''}</div></div>
+        <div class="sub">${formatBytes(it.file.size)}${it.w ? ` · ${it.w} × ${it.h} px` : ''}${it.crop ? ' · <b>cropped</b>' : ''}${it.error ? ' · ' + it.error : ''}</div></div>
       <div class="tools">
-        <button class="btn btn-secondary btn-sm" data-act="crop" data-id="${it.id}" ${it.thumb ? '' : 'disabled'}>✂ Oříznout</button>
+        <button class="btn btn-secondary btn-sm" data-act="crop" data-id="${it.id}" ${it.thumb ? '' : 'disabled'}>✂ Crop</button>
         <button class="btn btn-danger btn-sm" data-act="del" data-id="${it.id}" title="Odebrat">✕</button>
       </div>
     </li>`).join('');
@@ -99,7 +99,7 @@ $('#clear').addEventListener('click', () => {
   setStatus($('#status'), '');
 });
 
-// ---- nastavení ----
+// ---- settings ----
 const quality = $('#quality');
 quality.addEventListener('input', () => { $('#quality-val').textContent = quality.value; });
 
@@ -109,7 +109,7 @@ function updateSettingsUI() {
   const mode = $('#resize-mode').value;
   $('#resize-value-field').classList.toggle('hide', mode === 'none');
   $('#resize-presets').classList.toggle('hide', mode === 'percent');
-  $('#resize-label').textContent = mode === 'percent' ? 'Procent' : 'Pixelů';
+  $('#resize-label').textContent = mode === 'percent' ? 'Percent' : 'Pixels';
   if (mode === 'percent' && +$('#resize-value').value > 100) $('#resize-value').value = 50;
   if (mode !== 'percent' && +$('#resize-value').value <= 100) $('#resize-value').value = 1920;
 }
@@ -137,7 +137,7 @@ function outputType(file) {
   return isHeic(file) ? 'image/jpeg' : 'image/png';
 }
 
-// Kvalitní zmenšení: postupně po polovinách, pak na cílovou velikost
+// High-quality downscale: halve step by step, then scale to the target size
 function resizeTo(src, sx, sy, sw, sh, tw, th) {
   let cur = src, cx = sx, cy = sy, cw = sw, ch = sh;
   while (cw / 2 >= tw && ch / 2 >= th) {
@@ -168,7 +168,7 @@ async function processItem(it) {
   const canvas = resizeTo(src, sx, sy, sw, sh, tw, th);
   src.close?.();
   if (type === 'image/jpeg') {
-    // JPG neumí průhlednost: podložíme barvou
+    // JPG has no transparency: fill with the background color
     const bg = document.createElement('canvas');
     bg.width = tw; bg.height = th;
     const ctx = bg.getContext('2d');
@@ -189,25 +189,25 @@ $('#run').addEventListener('click', async () => {
   try {
     for (let n = 0; n < todo.length; n++) {
       const it = todo[n];
-      setStatus(status, `Zpracovávám ${n + 1} z ${todo.length}: ${it.file.name}`);
+      setStatus(status, `Processing ${n + 1} of ${todo.length}: ${it.file.name}`);
       setProgress(prog, n / todo.length);
       try {
         const r = await processItem(it);
-        // WebP v Safari nemusí jít uložit – prohlížeč pak vrátí PNG
+        // Safari may not encode WebP, in which case the browser returns PNG
         const ext = EXT[r.blob.type] || EXT[r.type];
         results.push({ name: `${baseName(it.file.name)}.${ext}`, blob: r.blob, orig: it.file.size, w: r.tw, h: r.th });
         saved += it.file.size - r.blob.size;
       } catch (e) {
         console.error(e);
-        results.push({ name: it.file.name, error: e.message || 'Chyba při převodu' });
+        results.push({ name: it.file.name, error: e.message || 'Conversion failed' });
       }
     }
     setProgress(prog, 1);
     renderResults();
     const ok = results.filter(r => !r.error);
     if (ok.length === 1) downloadBlob(ok[0].blob, ok[0].name);
-    else if (ok.length > 1) await downloadMany(ok, 'obrazky.zip');
-    setStatus(status, `Hotovo: ${ok.length} ${ok.length === 1 ? 'obrázek' : ok.length < 5 ? 'obrázky' : 'obrázků'}${saved > 0 ? `, ušetřeno ${formatBytes(saved)}` : ''}.`, 'ok');
+    else if (ok.length > 1) await downloadMany(ok, 'images.zip');
+    setStatus(status, `Done: ${plural(ok.length, 'image')}${saved > 0 ? `, ${formatBytes(saved)} saved` : ''}.`, 'ok');
   } finally {
     btn.disabled = false;
     setTimeout(() => setProgress(prog, null), 800);
@@ -217,20 +217,20 @@ $('#run').addEventListener('click', async () => {
 function renderResults() {
   $('#results-card').classList.toggle('hide', !results.length);
   $('#results').innerHTML = results.map((r, i) => r.error
-    ? `<li class="file-item result-item"><div class="thumb">⚠️</div><div class="meta"><div class="name">${esc(r.name)}</div><div class="sub">${esc(r.error)}</div></div></li>`
+    ? `<li class="file-item result-item"><div class="thumb">⚠</div><div class="meta"><div class="name">${esc(r.name)}</div><div class="sub">${esc(r.error)}</div></div></li>`
     : `<li class="file-item result-item"><div class="thumb">✅</div>
         <div class="meta"><div class="name">${esc(r.name)}</div>
         <div class="sub">${r.w} × ${r.h} px · ${formatBytes(r.orig)} → <b>${formatBytes(r.blob.size)}</b></div></div>
-        <div class="tools"><button class="btn btn-secondary btn-sm" data-i="${i}">Stáhnout</button></div></li>`).join('');
+        <div class="tools"><button class="btn btn-secondary btn-sm" data-i="${i}">Download</button></div></li>`).join('');
   $('#zip-all').classList.toggle('hide', results.filter(r => !r.error).length < 2);
 }
 $('#results').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]');
   if (b) { const r = results[+b.dataset.i]; downloadBlob(r.blob, r.name); }
 });
-$('#zip-all').addEventListener('click', () => downloadMany(results.filter(r => !r.error), 'obrazky.zip'));
+$('#zip-all').addEventListener('click', () => downloadMany(results.filter(r => !r.error), 'images.zip'));
 
-// ================= OŘÍZNUTÍ =================
+// ================= CROP =================
 const modal = $('#crop-modal'), cropImg = $('#crop-img'), box = $('#crop-box'), wrap = $('#crop-wrap');
 let cropItem = null, rect = null, ratio = 0, cropUrl = null;
 
@@ -252,7 +252,7 @@ function drawBox() {
   if (cropItem?.w) $('#crop-size').textContent = `${Math.round(rect.w * cropItem.w)} × ${Math.round(rect.h * cropItem.h)} px`;
 }
 
-// poměr stran v „relativních“ jednotkách (podíl šířky / podíl výšky)
+// aspect ratio in relative units (share of width / share of height)
 const relRatio = () => ratio * cropItem.h / cropItem.w;
 
 function applyRatio(r) {
@@ -287,7 +287,7 @@ box.addEventListener('pointermove', e => {
     r.x = Math.min(Math.max(0, r.x + dx), 1 - r.w);
     r.y = Math.min(Math.max(0, r.y + dy), 1 - r.h);
   } else {
-    // pevný protější roh
+    // the opposite corner stays fixed
     let x0 = r.x, y0 = r.y, x1 = r.x + r.w, y1 = r.y + r.h;
     if (drag.handle.includes('w')) x0 = Math.min(Math.max(0, x0 + dx), x1 - min);
     if (drag.handle.includes('e')) x1 = Math.max(Math.min(1, x1 + dx), x0 + min);

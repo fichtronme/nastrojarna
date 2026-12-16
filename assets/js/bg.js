@@ -1,6 +1,6 @@
-// ===== Odstranění pozadí (AI model běží v prohlížeči) =====
-// Knihovna @imgly/background-removal je pod licencí AGPL-3.0 – proto musí
-// být zdrojový kód tohoto webu veřejný (na GitHubu to splníte veřejným repozitářem).
+// ===== Background remover (the AI model runs in the browser) =====
+// The @imgly/background-removal library is licensed under AGPL-3.0, so this
+// site's source code must stay public (a public GitHub repository does that).
 import { $, downloadBlob, baseName, setStatus, setProgress, makeDropzone, canvasToBlob } from './common.js';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
@@ -10,7 +10,7 @@ const getLib = () => (libP ??= import(LIB));
 const isMobile = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 $('#model').value = isMobile ? 'isnet_quint8' : 'isnet_fp16';
 
-let cutout = null;   // ImageBitmap výsledku s průhledností
+let cutout = null;   // result ImageBitmap with transparency
 let fileName = 'foto';
 let bgColor = '';
 let origUrl = null;
@@ -23,7 +23,7 @@ async function run(file) {
   $('#result').classList.add('hide');
   $('#drop').classList.add('hide');
   try {
-    setStatus(status, 'Načítám AI knihovnu…');
+    setStatus(status, 'Loading the AI library…');
     setProgress(prog, 0);
     const { removeBackground } = await getLib();
     const started = Date.now();
@@ -32,10 +32,10 @@ async function run(file) {
       output: { format: 'image/png', quality: 1 },
       progress: (key, current, total) => {
         if (key.startsWith('fetch')) {
-          setStatus(status, `Stahuji AI model… ${Math.round(current / 1024 / 1024)} / ${Math.round(total / 1024 / 1024)} MB`);
+          setStatus(status, `Downloading the AI model… ${Math.round(current / 1024 / 1024)} / ${Math.round(total / 1024 / 1024)} MB`);
           setProgress(prog, total ? current / total : 0);
         } else if (key.startsWith('compute')) {
-          setStatus(status, 'Odstraňuji pozadí… (může to chvíli trvat)');
+          setStatus(status, 'Removing the background… (this can take a moment)');
           setProgress(prog, total ? current / total : 0.5);
         }
       },
@@ -48,12 +48,12 @@ async function run(file) {
     $('#result').classList.remove('hide');
     $('#first-note').classList.add('hide');
     setProgress(prog, null);
-    setStatus(status, `Hotovo za ${((Date.now() - started) / 1000).toFixed(1).replace('.', ',')} s.`, 'ok');
+    setStatus(status, `Done in ${((Date.now() - started) / 1000).toFixed(1)} s.`, 'ok');
   } catch (e) {
     console.error(e);
     setProgress(prog, null);
     $('#drop').classList.remove('hide');
-    setStatus(status, 'Nepodařilo se: ' + (e.message || e) + '. Zkuste jiný prohlížeč (nejlépe aktuální Chrome, Edge nebo Firefox).', 'err');
+    setStatus(status, 'It didn\'t work: ' + (e.message || e) + '. Try another browser (ideally a current Chrome, Edge or Firefox).', 'err');
   }
 }
 
@@ -79,11 +79,11 @@ $('#swatches').addEventListener('click', e => {
 $('#custom-color').addEventListener('input', e => selectSwatch(null, e.target.value));
 
 $('#dl-png').addEventListener('click', async () => {
-  downloadBlob(await canvasToBlob(draw(document.createElement('canvas')), 'image/png'), `${fileName}-bez-pozadi.png`);
+  downloadBlob(await canvasToBlob(draw(document.createElement('canvas')), 'image/png'), `${fileName}-no-background.png`);
 });
 $('#dl-jpg').addEventListener('click', async () => {
   const c = draw(document.createElement('canvas'), bgColor || '#ffffff');
-  downloadBlob(await canvasToBlob(c, 'image/jpeg', 0.92), `${fileName}-bez-pozadi.jpg`);
+  downloadBlob(await canvasToBlob(c, 'image/jpeg', 0.92), `${fileName}-no-background.jpg`);
 });
 $('#again').addEventListener('click', () => {
   $('#result').classList.add('hide');
