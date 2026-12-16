@@ -11,6 +11,24 @@ export const ADSENSE_CLIENT = '';
 // Leave them empty to let Auto ads place the ads.
 export const AD_SLOTS = { top: '', bottom: '', side: '' };
 
+// ---------------------------------------------------------------
+// VISITOR STATISTICS (Cloudflare Web Analytics, no cookies)
+// In Cloudflare: Analytics & Logs -> Web Analytics -> Add a site,
+// then copy the token from the snippet it shows ("token": "...").
+// While it is empty, nothing is measured.
+// ---------------------------------------------------------------
+export const CF_ANALYTICS_TOKEN = '';
+
+// ---------------------------------------------------------------
+// WHO RUNS THE SITE (shown on the privacy and terms pages)
+// The law requires a name and a way to contact you.
+// ---------------------------------------------------------------
+export const OPERATOR = {
+  name: '',      // e.g. 'Jane Smith'
+  email: '',     // e.g. 'hello@example.com' (a separate address for the site is fine)
+  country: 'the Czech Republic',
+};
+
 export const SITE_NAME = 'Ivy Tools';
 
 const TOOLS = [
@@ -147,8 +165,33 @@ function renderFooter() {
   el.innerHTML = `
     <div class="container">
       <div>© ${new Date().getFullYear()} ${SITE_NAME} · Every tool is free. Your files never leave your device.</div>
-      <div><a href="privacy.html">Privacy &amp; cookies</a> · <a href="index.html">All tools</a></div>
+      <div><a href="privacy.html">Privacy &amp; cookies</a> · <a href="terms.html">Terms of use</a> · <a href="terms.html#licenses">Open-source licenses</a>${OPERATOR.email ? ` · <a href="mailto:${esc(OPERATOR.email)}">Contact</a>` : ''}</div>
     </div>`;
+}
+
+// ---------- Analytics ----------
+function setupAnalytics() {
+  if (!CF_ANALYTICS_TOKEN || location.hostname === 'localhost' || location.hostname === '127.0.0.1') return;
+  const s = document.createElement('script');
+  s.defer = true;
+  s.src = 'https://static.cloudflareinsights.com/beacon.min.js';
+  s.dataset.cfBeacon = JSON.stringify({ token: CF_ANALYTICS_TOKEN });
+  document.head.appendChild(s);
+}
+
+// ---------- Legal pages: fill in operator details and show only what is switched on ----------
+function fillLegal() {
+  const missing = '<mark>[not filled in yet]</mark>';
+  document.querySelectorAll('[data-op="name"]').forEach(el => { el.innerHTML = OPERATOR.name ? esc(OPERATOR.name) : missing; });
+  document.querySelectorAll('[data-op="email"]').forEach(el => {
+    el.innerHTML = OPERATOR.email ? `<a href="mailto:${esc(OPERATOR.email)}">${esc(OPERATOR.email)}</a>` : missing;
+  });
+  document.querySelectorAll('[data-op="country"]').forEach(el => { el.textContent = OPERATOR.country; });
+  const on = { ads: !!ADSENSE_CLIENT, analytics: !!CF_ANALYTICS_TOKEN };
+  document.querySelectorAll('[data-if]').forEach(el => {
+    const [key, want] = el.dataset.if.split(':');
+    el.hidden = on[key] !== (want !== 'off');
+  });
 }
 
 // ---------- Ads ----------
@@ -340,3 +383,5 @@ renderHeader();
 renderFooter();
 drawIvy();
 setupAds();
+setupAnalytics();
+fillLegal();

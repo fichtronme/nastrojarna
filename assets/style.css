@@ -333,3 +333,11 @@ input[type=file]::file-selector-button { font: inherit; border: 1px solid var(--
 .swatches input[type=color] { width: 40px; height: 30px; padding: 2px; }
 @media (max-width: 520px) { .tpl-gallery { grid-template-columns: 1fr 1fr; gap: 12px; } .tpl-card { padding: 7px; } .tpl-info span { display: none; } }
 #cv-swatches { display: contents; }
+
+/* ---- Legal pages ---- */
+.legal h2 { font-size: 1.15rem; margin: 26px 0 8px; }
+.legal h2:first-of-type { margin-top: 10px; }
+.legal mark { background: var(--warn-bg, #fde68a); color: var(--warn-text, #7a4b00); padding: 0 4px; border-radius: 4px; }
+.lic-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+.lic-table th, .lic-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.lic-table th { color: var(--muted); font-weight: 600; }

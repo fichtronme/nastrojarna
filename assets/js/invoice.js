@@ -1,6 +1,6 @@
 // ===== Invoice generator with a payment QR code =====
-import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, plural } from './common.js?v=4';
-import { drawQr, toIban, spayd, epc } from './qrlib.js?v=4';
+import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, plural } from './common.js?v=5';
+import { drawQr, toIban, spayd, epc } from './qrlib.js?v=5';
 
 const money = n => {
   try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: inv.currency || 'EUR' }).format(n || 0); }

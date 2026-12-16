@@ -43,9 +43,15 @@ AdSense approves sites on their own domain much more easily than `github.io` add
 2. At your domain registrar, add a `CNAME` record for `www` pointing to `YOUR-NAME.github.io`.
 3. Once it is verified, tick **Enforce HTTPS**.
 
+## Your details and visitor statistics
+
+The privacy policy and terms of use (`privacy.html`, `terms.html`) read the operator's details from `OPERATOR` in `assets/js/common.js`. Fill in your name and a contact email there; until then the pages show "[not filled in yet]".
+
+To count visitors without cookies, create a free Cloudflare account, open **Analytics & Logs → Web Analytics → Add a site**, enter the site's address and copy the token from the snippet. Put it in `CF_ANALYTICS_TOKEN` in the same file. The privacy policy switches its statistics section on automatically.
+
 ## Turning on ads (Google AdSense)
 
-1. Fill in your details in `privacy.html` (operator name and contact email). AdSense requires a privacy policy.
+1. Fill in `OPERATOR` in `assets/js/common.js` (your name and contact email). AdSense requires a privacy policy, and it already switches its ads section on once `ADSENSE_CLIENT` is set.
 2. Sign up at https://adsense.google.com and add your site.
 3. Put your publisher ID in `assets/js/common.js`:
    ```js
