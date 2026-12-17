@@ -1,15 +1,16 @@
 // ===== Invoice generator with a payment QR code =====
-import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, plural } from './common.js?v=7';
-import { drawQr, toIban, spayd, epc } from './qrlib.js?v=7';
+import { $, $$, esc, store, printElement, downloadBlob, readAsDataURL, plural } from './common.js?v=8';
+import { drawQr, toIban, spayd, epc } from './qrlib.js?v=8';
 
+const L = () => (inv?.lang === 'cs' ? 'cs-CZ' : 'en-GB');
 const money = n => {
-  try { return new Intl.NumberFormat('en-GB', { style: 'currency', currency: inv.currency || 'EUR' }).format(n || 0); }
+  try { return new Intl.NumberFormat(L(), { style: 'currency', currency: inv.currency || 'EUR' }).format(n || 0); }
   catch { return (n || 0).toFixed(2) + ' ' + inv.currency; }
 };
-const num = n => new Intl.NumberFormat('en-GB', { maximumFractionDigits: 3 }).format(n || 0);
+const num = n => new Intl.NumberFormat(L(), { maximumFractionDigits: 3 }).format(n || 0);
 const r2 = n => Math.round((n + Number.EPSILON) * 100) / 100;
 const iso = d => new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const fmtDate = s => s ? new Date(s + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '';
+const fmtDate = s => s ? new Date(s + 'T12:00').toLocaleDateString(L(), inv?.lang === 'cs' ? { day: 'numeric', month: 'numeric', year: 'numeric' } : { day: 'numeric', month: 'short', year: 'numeric' }) : '';
 const addDays = (s, n) => { const d = new Date(s + 'T12:00'); d.setDate(d.getDate() + n); return iso(d); };
 
 const DEFAULT_SUPPLIER = {
@@ -25,7 +26,7 @@ function nextNumber() {
   return `${y}${String((nums.length ? Math.max(...nums) : 0) + 1).padStart(3, '0')}`;
 }
 
-const newItem = () => ({ desc: '', qty: 1, unit: 'pcs', price: 0, vat: store.get('inv-rate', 20) });
+const newItem = (lang = store.get('inv-lang', 'en')) => ({ desc: '', qty: 1, unit: lang === 'cs' ? 'ks' : 'pcs', price: 0, vat: store.get('inv-rate', 20) });
 
 function newInvoice() {
   const today = iso(new Date());
@@ -36,6 +37,7 @@ function newInvoice() {
     currency: store.get('inv-currency', 'EUR'), payment: 'Bank transfer', color: store.get('inv-color', '#1f5230'),
     items: [newItem()],
     taxMode: 'standard',
+    lang: store.get('inv-lang', 'en'),
     note: '',
   };
 }
@@ -120,7 +122,7 @@ form.addEventListener('click', e => {
   if (b.dataset.ares) aresLookup(b.dataset.ares);
 });
 $('#add-item').addEventListener('click', () => {
-  inv.items.push(newItem());
+  inv.items.push(newItem(inv.lang));
   renderItems(); changed();
   $$('#items [data-it$=".desc"]').pop()?.focus();
 });
@@ -201,11 +203,45 @@ function totals() {
 // ---------- preview ----------
 let qrDataUrl = '', qrLabel = '';
 const isTransfer = () => inv.payment === 'Bank transfer';
-const TAX_NOTES = {
-  reverse: 'Reverse charge: VAT to be accounted for by the customer (Article 196, Council Directive 2006/112/EC).',
-  export: 'Export: no VAT charged, the place of supply is outside the EU.',
+const TEXT = {
+  en: {
+    invoice: 'Invoice', vatInvoice: 'VAT invoice', taxInvoice: 'Tax invoice', no: 'No.',
+    from: 'From', billTo: 'Bill to', companyNo: 'Company no.', vatId: 'VAT ID', taxId: 'Tax ID',
+    account: 'Account', reference: 'Reference', payment: 'Payment',
+    issued: 'Issue date', taxPoint: 'Tax point', due: 'Due date',
+    desc: 'Description', qty: 'Quantity', unitPrice: 'Unit price', unitPriceExcl: t => `Unit price excl. ${t}`,
+    net: 'Net amount', amount: 'Amount', addItems: 'Add invoice items',
+    subtotal: 'Subtotal', rateOn: (t, r, b) => `${t} ${r} % on ${b}`, reverse: 'reverse charge', export: 'export',
+    total: 'Total due', scan: 'Scan to pay', signature: 'Authorised signature', qrMsg: 'Invoice',
+    notPayer: '', pay: {},
+    notes: {
+      reverse: 'Reverse charge: VAT to be accounted for by the customer (Article 196, Council Directive 2006/112/EC).',
+      export: 'Export: no VAT charged, the place of supply is outside the EU.',
+    },
+  },
+  cs: {
+    invoice: 'Faktura', vatInvoice: 'Faktura – daňový doklad', taxInvoice: 'Faktura – daňový doklad', no: 'č.',
+    from: 'Dodavatel', billTo: 'Odběratel', companyNo: 'IČO', vatId: 'DIČ', taxId: 'DIČ',
+    account: 'Číslo účtu', reference: 'Variabilní symbol', payment: 'Způsob platby',
+    issued: 'Datum vystavení', taxPoint: 'Datum zdanitelného plnění', due: 'Datum splatnosti',
+    desc: 'Popis', qty: 'Množství', unitPrice: 'Cena za jednotku', unitPriceExcl: t => `Cena za jedn. bez ${t}`,
+    net: 'Základ', amount: 'Částka', addItems: 'Přidejte položky faktury',
+    subtotal: 'Základ celkem', rateOn: (t, r, b) => `${t} ${r} % ze základu ${b}`, reverse: 'přenesená daňová povinnost', export: 'vývoz',
+    total: 'Celkem k úhradě', scan: 'QR Platba', signature: 'Podpis a razítko', qrMsg: 'Faktura',
+    notPayer: 'Dodavatel není plátcem DPH.',
+    pay: { 'Bank transfer': 'Bankovním převodem', 'Cash': 'Hotově', 'Card': 'Kartou', 'PayPal': 'PayPal' },
+    notes: {
+      reverse: 'Daň odvede zákazník – přenesení daňové povinnosti (čl. 196 směrnice Rady 2006/112/ES).',
+      export: 'Osvobozeno od DPH – vývoz zboží nebo služby mimo EU.',
+    },
+  },
 };
-const taxName = () => supplier.taxName || 'VAT';
+const tx = () => TEXT[inv.lang] || TEXT.en;
+const TAX_NOTES = new Proxy({}, { get: (_, k) => tx().notes[k] });
+const taxName = () => {
+  const n = supplier.taxName || 'VAT';
+  return inv.lang === 'cs' && n === 'VAT' ? 'DPH' : n;
+};
 function buildQr(t) {
   qrDataUrl = qrLabel = '';
   const hint = $('#acc-err');
@@ -215,12 +251,12 @@ function buildQr(t) {
   if (r.error) { hint.textContent = '⚠ ' + r.error + ' No payment QR code will be added.'; return; }
   let payload = '';
   if (r.iban.startsWith('CZ') && ['CZK', 'EUR'].includes(inv.currency)) {
-    payload = spayd({ iban: r.iban, amount: t.total, vs: inv.vs, due: inv.due, message: `Invoice ${inv.number}`, name: supplier.name, currency: inv.currency });
-    qrLabel = 'QR Platba';
+    payload = spayd({ iban: r.iban, amount: t.total, vs: inv.vs, due: inv.due, message: `${tx().qrMsg} ${inv.number}`, name: supplier.name, currency: inv.currency });
+    qrLabel = inv.lang === 'cs' ? 'QR Platba' : 'QR Platba (Czech QR payment)';
   } else if (inv.currency === 'EUR') {
     if (!supplier.name) { hint.textContent = 'Add your name above to get a SEPA payment QR code.'; return; }
-    payload = epc({ iban: r.iban, bic: supplier.bic, name: supplier.name, amount: t.total, message: `Invoice ${inv.number}${inv.vs && inv.vs !== inv.number ? ' ' + inv.vs : ''}` });
-    qrLabel = 'Scan to pay';
+    payload = epc({ iban: r.iban, bic: supplier.bic, name: supplier.name, amount: t.total, message: `${tx().qrMsg} ${inv.number}${inv.vs && inv.vs !== inv.number ? ' ' + inv.vs : ''}` });
+    qrLabel = tx().scan;
   } else {
     hint.textContent = 'Payment QR codes are available for EUR invoices (SEPA) and Czech accounts in CZK.';
     return;
@@ -235,8 +271,8 @@ const party = (title, p, extra = '') => `
     <h3>${title}</h3>
     <div class="pname">${esc(p.name) || '<span style="color:#9aa1b3">—</span>'}</div>
     ${p.address ? `<div class="pline">${esc(p.address)}</div>` : ''}
-    ${p.ico ? `<div>Company no.: ${esc(p.ico)}</div>` : ''}
-    ${p.dic ? `<div>${esc(taxName() === 'VAT' ? 'VAT ID' : 'Tax ID')}: ${esc(p.dic)}</div>` : ''}
+    ${p.ico ? `<div>${tx().companyNo}: ${esc(p.ico)}</div>` : ''}
+    ${p.dic ? `<div>${['VAT', 'DPH'].includes(taxName()) ? tx().vatId : tx().taxId}: ${esc(p.dic)}</div>` : ''}
     ${extra}
   </div>`;
 
@@ -244,18 +280,19 @@ function render() {
   const t = totals();
   const vat = supplier.vatPayer;
   const T = esc(taxName());
+  const X = tx();
   const rc = vat && inv.taxMode !== 'standard';
   updateVatUI();
   buildQr(t);
   const rows = t.lines.filter(l => l.desc || l.net).map(l => `
     <tr><td>${esc(l.desc)}</td><td class="num">${num(l.qty)} ${esc(l.unit)}</td><td class="num">${money(l.price)}</td>
     ${vat ? `<td class="num">${rc ? '–' : num(l.rate) + ' %'}</td>` : ''}<td class="num">${money(l.net)}</td></tr>`).join('')
-    || `<tr><td colspan="${vat ? 5 : 4}" style="color:#9aa1b3">Add invoice items</td></tr>`;
+    || `<tr><td colspan="${vat ? 5 : 4}" style="color:#9aa1b3">${X.addItems}</td></tr>`;
 
-  const vatRows = vat ? `<tr><td>Subtotal</td><td class="num">${money(t.base)}</td></tr>` +
-    (rc ? `<tr><td>${T} (${inv.taxMode === 'reverse' ? 'reverse charge' : 'export'})</td><td class="num">${money(0)}</td></tr>` :
+  const vatRows = vat ? `<tr><td>${X.subtotal}</td><td class="num">${money(t.base)}</td></tr>` +
+    (rc ? `<tr><td>${T} (${inv.taxMode === 'reverse' ? X.reverse : X.export})</td><td class="num">${money(0)}</td></tr>` :
     Object.entries(t.byRate).filter(([rate]) => +rate).sort((a, b) => b[0] - a[0]).map(([rate, g]) =>
-      `<tr><td>${T} ${num(+rate)} % on ${money(g.base)}</td><td class="num">${money(g.vat)}</td></tr>`).join('')) : '';
+      `<tr><td>${X.rateOn(T, num(+rate), money(g.base))}</td><td class="num">${money(g.vat)}</td></tr>`).join('')) : '';
 
   const contacts = [supplier.email, supplier.phone].filter(Boolean).map(esc).join(' · ');
   const transfer = isTransfer() && supplier.account;
@@ -263,42 +300,43 @@ function render() {
   <div class="inv" style="--accent:${esc(inv.color)}">
     <div class="inv-head">
       <div>
-        <h1>${!vat ? 'Invoice' : taxName() === 'VAT' ? 'VAT invoice' : taxName() === 'GST' ? 'Tax invoice' : 'Invoice'}</h1>
-        <div class="inv-no">No. ${esc(inv.number)}</div>
+        <h1>${!vat ? X.invoice : ['VAT', 'DPH'].includes(taxName()) ? X.vatInvoice : taxName() === 'GST' ? X.taxInvoice : X.invoice}</h1>
+        <div class="inv-no">${X.no} ${esc(inv.number)}</div>
       </div>
       ${supplier.logo ? `<img class="logo-img" src="${supplier.logo}" alt="">` : ''}
     </div>
     <div class="parties">
-      ${party('From', supplier, contacts ? `<div>${contacts}</div>` : '')}
-      ${party('Bill to', inv.customer)}
+      ${party(X.from, supplier, contacts ? `<div>${contacts}</div>` : '')}
+      ${party(X.billTo, inv.customer)}
     </div>
     <div class="meta-grid">
       <div class="box"><dl class="kv">
-        ${transfer ? `<dt>${/^[A-Z]{2}\d/i.test(supplier.account.trim()) ? 'IBAN' : 'Account'}</dt><dd>${esc(supplier.account)}</dd>` : ''}
+        ${transfer ? `<dt>${/^[A-Z]{2}\d/i.test(supplier.account.trim()) ? 'IBAN' : X.account}</dt><dd>${esc(supplier.account)}</dd>` : ''}
         ${transfer && supplier.bic ? `<dt>BIC</dt><dd>${esc(supplier.bic)}</dd>` : ''}
-        ${inv.vs ? `<dt>Reference</dt><dd>${esc(inv.vs)}</dd>` : ''}
-        <dt>Payment</dt><dd>${esc(inv.payment)}</dd>
+        ${inv.vs ? `<dt>${X.reference}</dt><dd>${esc(inv.vs)}</dd>` : ''}
+        <dt>${X.payment}</dt><dd>${esc(X.pay[inv.payment] || inv.payment)}</dd>
       </dl></div>
       <div class="box"><dl class="kv">
-        <dt>Issue date</dt><dd>${fmtDate(inv.issued)}</dd>
-        ${vat ? `<dt>Tax point</dt><dd>${fmtDate(inv.taxDate)}</dd>` : ''}
-        <dt>Due date</dt><dd>${fmtDate(inv.due)}</dd>
+        <dt>${X.issued}</dt><dd>${fmtDate(inv.issued)}</dd>
+        ${vat ? `<dt>${X.taxPoint}</dt><dd>${fmtDate(inv.taxDate)}</dd>` : ''}
+        <dt>${X.due}</dt><dd>${fmtDate(inv.due)}</dd>
       </dl></div>
     </div>
     <table>
-      <thead><tr><th>Description</th><th class="num">Quantity</th><th class="num">${vat ? `Unit price excl. ${T}` : 'Unit price'}</th>${vat ? `<th class="num">${T}</th>` : ''}<th class="num">${vat ? 'Net amount' : 'Amount'}</th></tr></thead>
+      <thead><tr><th>${X.desc}</th><th class="num">${X.qty}</th><th class="num">${vat ? X.unitPriceExcl(T) : X.unitPrice}</th>${vat ? `<th class="num">${T}</th>` : ''}<th class="num">${vat ? X.net : X.amount}</th></tr></thead>
       <tbody>${rows}</tbody>
     </table>
     <div class="totals">
-      <div class="qr">${qrDataUrl ? `<img src="${qrDataUrl}" alt="Payment QR code">${qrLabel}` : ''}</div>
+      <div class="qr">${qrDataUrl ? `<img src="${qrDataUrl}" alt="QR">${qrLabel}` : ''}</div>
       <table class="sum-table"><tbody>
         ${vatRows}
-        <tr class="grand"><td>Total due</td><td class="num">${money(t.total)}</td></tr>
+        <tr class="grand"><td>${X.total}</td><td class="num">${money(t.total)}</td></tr>
       </tbody></table>
     </div>
     ${rc ? `<div class="note"><b>${esc(TAX_NOTES[inv.taxMode])}</b></div>` : ''}
+    ${!vat && X.notPayer ? `<div class="note">${X.notPayer}</div>` : ''}
     ${inv.note ? `<div class="note">${esc(inv.note)}</div>` : ''}
-    <div class="sign"><div>${supplier.stamp ? `<img class="stamp" src="${supplier.stamp}" alt="">` : ''}Authorised signature</div></div>
+    <div class="sign"><div>${supplier.stamp ? `<img class="stamp" src="${supplier.stamp}" alt="">` : ''}${X.signature}</div></div>
     ${supplier.registry ? `<div class="footer-line">${esc(supplier.registry)}</div>` : ''}
   </div>`;
   fitPaper();
@@ -319,6 +357,7 @@ function changed() {
     const ok = store.set('inv-supplier', supplier) && store.set('inv-draft', inv);
     store.set('inv-color', inv.color);
     store.set('inv-currency', inv.currency);
+    store.set('inv-lang', inv.lang);
     $('#inv-msg').textContent = ok ? '' : '⚠ Could not save: browser storage is full (try a smaller logo).';
   }, 400);
 }
@@ -413,6 +452,10 @@ $('#hist-import').addEventListener('change', async e => {
   } catch { alert('Could not read the file. Is it an invoice backup from this site?'); }
   e.target.value = '';
 });
+
+// ?lang=cs opens the invoice in Czech (used by the Czech guide)
+const urlLang = new URLSearchParams(location.search).get('lang');
+if (urlLang === 'cs' || urlLang === 'en') inv.lang = urlLang;
 
 fillForm();
 render();

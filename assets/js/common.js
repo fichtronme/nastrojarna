@@ -166,6 +166,7 @@ function renderFooter() {
   el.innerHTML = `
     <div class="container">
       <div>© ${new Date().getFullYear()} ${SITE_NAME} · Every tool is free. Your files never leave your device.</div>
+      <div><a href="guides.html">Guides</a> · <a href="cs.html" hreflang="cs" lang="cs">Česky</a></div>
       <div><a href="privacy.html">Privacy &amp; cookies</a> · <a href="terms.html">Terms of use</a> · <a href="terms.html#licenses">Open-source licenses</a>${OPERATOR.email ? ` · <a href="mailto:${esc(OPERATOR.email)}">Contact</a>` : ''}</div>
     </div>`;
 }

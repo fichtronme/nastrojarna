@@ -341,3 +341,9 @@ input[type=file]::file-selector-button { font: inherit; border: 1px solid var(--
 .lic-table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 .lic-table th, .lic-table td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
 .lic-table th { color: var(--muted); font-weight: 600; }
+
+/* ===== Guides ===== */
+.guide ol { padding-left: 1.4em; }
+.guide li { margin: 8px 0; }
+.guide .cta { margin-top: 28px; display: flex; flex-wrap: wrap; gap: 10px; }
+.guide-links { line-height: 2; margin: 0 0 8px; }
