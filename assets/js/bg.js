@@ -98,9 +98,5 @@ $('#dl-jpg').addEventListener('click', async () => {
   const c = draw(document.createElement('canvas'), bgColor || '#ffffff');
   downloadBlob(await canvasToBlob(c, 'image/jpeg', 0.92), `${fileName}-no-background.jpg`);
 });
-$('#again').addEventListener('click', () => {
-  $('#result').classList.add('hide');
-  $('#drop').classList.remove('hide');
-  setStatus($('#status'), '');
-  $('#drop input').click();
-});
+// Only opens the file picker: the current result stays until a new photo is chosen.
+document.querySelectorAll('.add-another').forEach(b => b.addEventListener('click', () => $('#drop input').click()));
