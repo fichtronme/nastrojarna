@@ -3,13 +3,15 @@
 // site's source code must stay public (a public GitHub repository does that).
 import { $, downloadBlob, baseName, setStatus, setProgress, makeDropzone, canvasToBlob } from './common.js?v=8';
 import { editCutout } from './brush.js?v=2';
+import { removeBackgroundBest } from './birefnet.js?v=1';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
 let libP;
 const getLib = () => (libP ??= import(LIB));
 
 const isMobile = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
-$('#model').value = isMobile ? 'isnet_quint8' : 'isnet_fp16';
+// the best model needs too much memory for most phones, so they start on the fast one
+$('#model').value = isMobile ? 'isnet_quint8' : 'best';
 
 let cutout = null;   // result ImageBitmap with transparency
 let aiCutout = null; // untouched AI result, the brush editor compares against it
@@ -28,22 +30,33 @@ async function run(file) {
   try {
     setStatus(status, 'Loading the AI library…');
     setProgress(prog, 0);
-    const { removeBackground } = await getLib();
     const started = Date.now();
-    const blob = await removeBackground(file, {
-      model: $('#model').value,
-      output: { format: 'image/png', quality: 1 },
-      progress: (key, current, total) => {
-        if (key.startsWith('fetch')) {
-          setStatus(status, `Downloading the AI model… ${Math.round(current / 1024 / 1024)} / ${Math.round(total / 1024 / 1024)} MB`);
-          setProgress(prog, total ? current / total : 0);
-        } else if (key.startsWith('compute')) {
-          setStatus(status, 'Removing the background… (this can take a moment)');
-          setProgress(prog, total ? current / total : 0.5);
-        }
-      },
-    });
-    cutout = aiCutout = await createImageBitmap(blob);
+    const progress = (key, current, total) => {
+      if (key.startsWith('fetch')) {
+        setStatus(status, `Downloading the AI model… ${Math.round(current / 1024 / 1024)} / ${Math.round(total / 1024 / 1024)} MB`);
+        setProgress(prog, total ? current / total : 0);
+      } else if (key.startsWith('compute')) {
+        setStatus(status, 'Removing the background… (this can take a moment)');
+        setProgress(prog, total ? current / total : 0.5);
+      }
+    };
+    let model = $('#model').value, result, note = '';
+    if (model === 'best') {
+      // the progress bar cannot move while the model runs, so say so before it starts
+      try {
+        result = await removeBackgroundBest(file, progress);
+      } catch (e) {
+        console.error(e);
+        model = 'isnet_fp16';
+        note = ' The best model did not run on this device, so the High one was used.';
+      }
+    }
+    if (!result) {
+      const { removeBackground } = await getLib();
+      const blob = await removeBackground(file, { model, output: { format: 'image/png', quality: 1 }, progress });
+      result = await createImageBitmap(blob);
+    }
+    cutout = aiCutout = result;
     original = await createImageBitmap(file);
     if (origUrl) URL.revokeObjectURL(origUrl);
     origUrl = URL.createObjectURL(file);
@@ -52,7 +65,7 @@ async function run(file) {
     $('#result').classList.remove('hide');
     $('#first-note').classList.add('hide');
     setProgress(prog, null);
-    setStatus(status, `Done in ${((Date.now() - started) / 1000).toFixed(1)} s.`, 'ok');
+    setStatus(status, `Done in ${((Date.now() - started) / 1000).toFixed(1)} s.${note}`, 'ok');
   } catch (e) {
     console.error(e);
     setProgress(prog, null);
