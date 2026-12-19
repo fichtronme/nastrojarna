@@ -16,9 +16,11 @@ const CSS = `
   .brush-bar .btn { padding: 8px 14px; min-height: 0; }
   .brush-bar .tool.active { background: var(--primary-soft); border-color: var(--primary); }
   .brush-end { margin-left: auto; display: flex; gap: 10px; }
-  .brush-stage { flex: 1; min-height: 0; overflow: auto; display: flex; border-block: 1px solid var(--line); }
+  .brush-stage { flex: 1; min-height: 0; overflow: auto; display: flex; border-block: 1px solid var(--line);
+    overscroll-behavior: contain; user-select: none; }
+  .brush-stage.can-pan, .brush-stage.can-pan canvas { cursor: grab; }
+  .brush-stage.panning, .brush-stage.panning canvas { cursor: grabbing; }
   .brush-stage canvas { margin: auto; flex: none; touch-action: none; cursor: crosshair; display: block; }
-  .brush-stage canvas.move { cursor: grab; }
   .brush-ring { position: fixed; pointer-events: none; border: 2px solid #fff; border-radius: 50%;
     box-shadow: 0 0 0 1px #000; transform: translate(-50%, -50%); display: none; }
   .brush-hint { font-size: .85rem; color: var(--muted); padding: 8px 14px; margin: 0; }
@@ -40,7 +42,7 @@ function build() {
       <button class="btn btn-secondary tool" data-tool="move">Move</button>
       <label>Size <input type="range" data-k="size" min="8" max="200" value="50"></label>
       <label>Softness <input type="range" data-k="soft" min="0" max="100" value="70"></label>
-      <label>Zoom <input type="range" data-k="zoom" min="100" max="600" value="100"></label>
+      <label>Zoom <input type="range" data-k="zoom" min="100" max="800" value="100"></label>
       <label><input type="checkbox" data-k="red" checked> Red highlight</label>
       <button class="btn btn-secondary" data-act="undo">Undo</button>
       <button class="btn btn-secondary" data-act="reset">Reset to AI result</button>
@@ -50,7 +52,7 @@ function build() {
       </div>
     </div>
     <div class="brush-stage"><canvas></canvas></div>
-    <p class="brush-hint">Paint over what is missing: the photo comes back, tinted red. Faded areas are removed from the picture. Use Erase for leftover background.</p>
+    <p class="brush-hint">Paint over what is missing: the photo comes back, tinted red. Faded areas are removed from the picture. Use Erase for leftover background. Mouse wheel zooms, drag with the right or middle button (or hold Space) to move.</p>
     <div class="brush-ring"></div>`;
   document.body.append(dlg);
 }
@@ -91,6 +93,8 @@ export function editCutout(original, aiCutout, cutout) {
   let before = null;    // mask as it was when the stroke started
   let box = null;       // area touched by the running stroke
   let pan = null;
+  let zoom = 1;
+  let space = false;
 
   function paint(x0, y0, x1, y1) {
     const v = view.data;
@@ -155,15 +159,27 @@ export function editCutout(original, aiCutout, cutout) {
   }
 
   function fit() {
-    const k = Math.min((stage.clientWidth - 2) / w, (stage.clientHeight - 2) / h) * input('zoom').value / 100;
+    const k = Math.min((stage.clientWidth - 2) / w, (stage.clientHeight - 2) / h) * zoom;
     canvas.style.width = `${w * k}px`;
     canvas.style.height = `${h * k}px`;
+  }
+
+  // Zoom so that the spot of the photo under (cx, cy) stays where it is.
+  function zoomTo(value, cx, cy) {
+    const a = canvas.getBoundingClientRect();
+    const fx = (cx - a.left) / a.width, fy = (cy - a.top) / a.height;
+    zoom = Math.max(1, Math.min(8, value));
+    fit();
+    const b = canvas.getBoundingClientRect();
+    stage.scrollLeft += b.left + fx * b.width - cx;
+    stage.scrollTop += b.top + fy * b.height - cy;
+    input('zoom').value = Math.round(zoom * 100);
   }
 
   function setTool(name) {
     tool = name;
     dlg.querySelectorAll('.tool').forEach(b => b.classList.toggle('active', b.dataset.tool === name));
-    canvas.classList.toggle('move', name === 'move');
+    stage.classList.toggle('can-pan', name === 'move');
     if (name === 'move') ring.style.display = 'none';
   }
 
@@ -177,33 +193,49 @@ export function editCutout(original, aiCutout, cutout) {
     Object.assign(ring.style, { display: 'block', width: s, height: s, left: `${e.clientX}px`, top: `${e.clientY}px` });
   };
 
-  canvas.onpointerdown = e => {
-    if (e.button !== 0 || !e.isPrimary) return;
+  // Left button paints; right or middle button, Space or the Move tool drag the picture.
+  stage.onpointerdown = e => {
+    if (!e.isPrimary || e.button > 2) return;
+    const wantsPan = e.button !== 0 || tool === 'move' || space;
+    if (!wantsPan && e.target !== canvas) return;
     e.preventDefault();
-    canvas.setPointerCapture(e.pointerId);
-    if (tool === 'move') { pan = { x: e.clientX + stage.scrollLeft, y: e.clientY + stage.scrollTop }; return; }
+    stage.setPointerCapture(e.pointerId);
+    if (wantsPan) {
+      pan = { x: e.clientX + stage.scrollLeft, y: e.clientY + stage.scrollTop };
+      stage.classList.add('panning');
+      ring.style.display = 'none';
+      return;
+    }
     before = mask.slice();
     box = null;
     last = point(e);
     stroke(last, last);
     showRing(e);
   };
-  canvas.onpointermove = e => {
+  stage.onpointermove = e => {
     if (!e.isPrimary) return;
+    if (pan) { stage.scrollLeft = pan.x - e.clientX; stage.scrollTop = pan.y - e.clientY; return; }
     showRing(e);
-    if (pan) { stage.scrollLeft = pan.x - e.clientX; stage.scrollTop = pan.y - e.clientY; }
     if (!last) return;
     const p = point(e);
     stroke(last, p);
     last = p;
   };
-  canvas.onpointerup = canvas.onpointercancel = e => {
+  stage.onpointerup = stage.onpointercancel = e => {
     if (!e.isPrimary) return;
     if (before && box) remember(before, box);
     before = last = pan = null;
+    stage.classList.remove('panning');
     if (e.pointerType !== 'mouse') ring.style.display = 'none';
   };
-  canvas.onpointerleave = () => { ring.style.display = 'none'; };
+  stage.onpointerleave = () => { ring.style.display = 'none'; };
+  stage.oncontextmenu = e => e.preventDefault();
+  stage.onauxclick = e => e.preventDefault();
+  stage.onwheel = e => {
+    e.preventDefault();
+    const delta = e.deltaMode === 1 ? e.deltaY * 33 : e.deltaY;
+    zoomTo(zoom * Math.exp(-delta * 0.0015), e.clientX, e.clientY);
+  };
 
   return new Promise(resolve => {
     let result = null;
@@ -224,16 +256,28 @@ export function editCutout(original, aiCutout, cutout) {
         dlg.close();
       }
     };
-    dlg.onkeydown = e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLast(); }
+    const holdSpace = on => {
+      space = on;
+      stage.classList.toggle('can-pan', on || tool === 'move');
+      if (on) ring.style.display = 'none';
     };
-    input('zoom').oninput = fit;
+    // preventDefault on both events, otherwise Space also presses the focused button
+    dlg.onkeydown = e => {
+      if (e.code === 'Space') { e.preventDefault(); holdSpace(true); }
+      else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLast(); }
+    };
+    dlg.onkeyup = e => { if (e.code === 'Space') { e.preventDefault(); holdSpace(false); } };
+    input('zoom').oninput = () => {
+      const r = stage.getBoundingClientRect();
+      zoomTo(input('zoom').value / 100, r.left + r.width / 2, r.top + r.height / 2);
+    };
     input('red').onchange = () => paint(0, 0, w, h);
     const onResize = () => fit();
     addEventListener('resize', onResize);
     dlg.onclose = () => {
       removeEventListener('resize', onResize);
       ring.style.display = 'none';
+      stage.classList.remove('can-pan', 'panning');
       resolve(result);
     };
     input('zoom').value = 100;

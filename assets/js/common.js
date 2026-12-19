@@ -75,7 +75,7 @@ export function ivySvg({ w = 240, h = 460, leaves = 7, seed = 3, size = 1 } = {}
   const xAt = y => w / 2 + Math.sin(y * freq + phase) * amp;
   const pts = [];
   for (let y = -20; y <= h + 20; y += 8) pts.push(`${xAt(y).toFixed(1)} ${y}`);
-  let out = `<path class="vine" d="M${pts.join('L')}"/>`;
+  let out = `<path class="vine" pathLength="1" d="M${pts.join('L')}"/>`;
   for (let i = 0; i < leaves; i++) {
     const y = h * (i + 0.5) / leaves + (rand() - 0.5) * 24;
     const x = xAt(y);
@@ -84,11 +84,11 @@ export function ivySvg({ w = 240, h = 460, leaves = 7, seed = 3, size = 1 } = {}
     const s = (0.5 + rand() * 0.38) * size;
     const delay = (rand() * -7).toFixed(2);
     out += `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${rot.toFixed(1)}) scale(${s.toFixed(2)}) translate(-50 -104)">` +
-      `<g class="leaf-g" style="animation-delay:${delay}s"><path class="leaf" vector-effect="non-scaling-stroke" d="${LEAF_PATH}"/>` +
-      `<path class="vein" vector-effect="non-scaling-stroke" d="${LEAF_VEINS}"/></g></g>`;
+      `<g class="sprout" style="animation-delay:${(0.2 + i * 0.16).toFixed(2)}s"><g class="leaf-g" style="animation-delay:${delay}s"><path class="leaf" vector-effect="non-scaling-stroke" d="${LEAF_PATH}"/>` +
+      `<path class="vein" vector-effect="non-scaling-stroke" d="${LEAF_VEINS}"/></g></g></g>`;
     if (rand() > 0.45) {
       const by = y + 14 + rand() * 10, bx = xAt(by) - side * 7;
-      out += `<path class="vine" d="M${xAt(by - 8).toFixed(1)} ${(by - 8).toFixed(1)}Q${(bx - side * 2).toFixed(1)} ${(by - 4).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}"/>` +
+      out += `<path class="vine" pathLength="1" d="M${xAt(by - 8).toFixed(1)} ${(by - 8).toFixed(1)}Q${(bx - side * 2).toFixed(1)} ${(by - 4).toFixed(1)} ${bx.toFixed(1)} ${by.toFixed(1)}"/>` +
         `<ellipse class="bud" cx="${bx.toFixed(1)}" cy="${by.toFixed(1)}" rx="2.6" ry="3.6"/>`;
     }
   }
@@ -194,6 +194,41 @@ function fillLegal() {
     const [key, want] = el.dataset.if.split(':');
     el.hidden = on[key] !== (want !== 'off');
   });
+}
+
+// ---------- Motion: reveal on scroll, card spotlight, click ripple ----------
+function setupMotion() {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  document.addEventListener('pointermove', e => {
+    const card = e.target.closest?.('.tool-card');
+    if (!card) return;
+    const r = card.getBoundingClientRect();
+    card.style.setProperty('--mx', `${e.clientX - r.left}px`);
+    card.style.setProperty('--my', `${e.clientY - r.top}px`);
+  }, { passive: true });
+  document.addEventListener('pointerdown', e => {
+    const b = e.target.closest?.('.btn, .tab');
+    if (!b || b.disabled) return;
+    const r = b.getBoundingClientRect(), size = Math.hypot(r.width, r.height) * 2;
+    const dot = document.createElement('span');
+    dot.className = 'ripple';
+    dot.style.cssText = `width:${size}px;height:${size}px;left:${e.clientX - r.left - size / 2}px;top:${e.clientY - r.top - size / 2}px`;
+    b.append(dot);
+    setTimeout(() => dot.remove(), 650);
+  });
+
+  if (!('IntersectionObserver' in window)) return;
+  const seen = new IntersectionObserver(entries => {
+    entries.filter(e => e.isIntersecting).forEach(({ target }, i) => {
+      seen.unobserve(target);
+      target.style.opacity = '';
+      // "translate" leaves "transform" free for the hover effects
+      target.animate([{ opacity: 0, translate: '0 34px' }, { opacity: 1, translate: '0 0' }],
+        { duration: 650, delay: Math.min(i, 8) * 90, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    });
+  });
+  document.querySelectorAll('main .card, .section-label, .guide-links, .seo h2, .seo > p, .seo details, .site-footer .container > div')
+    .forEach(el => { el.style.opacity = '0'; seen.observe(el); });
 }
 
 // ---------- Ads ----------
@@ -385,5 +420,6 @@ renderHeader();
 renderFooter();
 drawIvy();
 setupAds();
+setupMotion();
 setupAnalytics();
 fillLegal();
