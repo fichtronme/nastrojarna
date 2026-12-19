@@ -21,7 +21,7 @@
   <meta name="theme-color" content="#0f1611" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
   <script>try{var t=localStorage.getItem('ivy:theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.dataset.theme='dark'}catch(e){}</script>
-  <link rel="stylesheet" href="assets/style.css?v=9">
+  <link rel="stylesheet" href="assets/style.css?v=10">
 </head>
 <body>
   <header id="site-header"></header>
@@ -32,7 +32,7 @@
       <div class="ivy ivy-b" data-w="220" data-h="380" data-leaves="6" data-seed="11"></div>
       <div class="hero-text">
         <h1>Paid elsewhere.<br>Free here.</h1>
-        <p class="lead">Edit a <a href="pdf.html">PDF</a>, shrink a <a href="images.html">photo</a>, cut out a <a href="background-remover.html">background</a>, write a <a href="resume.html">resume</a> or send an <a href="invoice.html">invoice</a>. Everything runs in your browser, so <span class="dotted">your files never leave your device</span>.</p>
+        <p class="lead">Cut a <a href="video.html">video</a>, edit a <a href="pdf.html">PDF</a>, shrink a <a href="images.html">photo</a>, cut out a <a href="background-remover.html">background</a>, write a <a href="resume.html">resume</a> or send an <a href="invoice.html">invoice</a>. Everything runs in your browser, so <span class="dotted">your files never leave your device</span>.</p>
         <div class="badges">
           <span class="badge">Free</span>
           <span class="badge">No sign-up</span>
@@ -46,6 +46,20 @@
 
     <p class="section-label">The tools</p>
     <section class="grid grid-3">
+      <a class="card tool-card video-card" href="video.html">
+        <div>
+          <div class="icon" data-icon="video"></div>
+          <h2>Video editor</h2>
+          <p>Trim both ends, cut a video into parts and delete the ones you do not want.</p>
+          <span class="free">Open tool</span>
+        </div>
+        <div class="mini-tl" aria-hidden="true">
+          <div class="mini-ruler"></div>
+          <div class="mini-track"><b style="flex:5"></b><b class="cut" style="flex:2"></b><b style="flex:7"></b><b style="flex:3"></b></div>
+          <div class="mini-track wave"><b style="flex:5"></b><b class="cut" style="flex:2"></b><b style="flex:7"></b><b style="flex:3"></b></div>
+          <div class="mini-head"></div>
+        </div>
+      </a>
       <a class="card tool-card" href="pdf.html">
         <div class="icon" data-icon="pdf"></div>
         <h2>PDF tools</h2>
@@ -100,6 +114,6 @@
   </main>
 
   <footer id="site-footer"></footer>
-  <script type="module" src="assets/js/common.js?v=9"></script>
+  <script type="module" src="assets/js/common.js?v=10"></script>
 </body>
 </html>

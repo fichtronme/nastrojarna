@@ -33,6 +33,7 @@ export const OPERATOR = {
 export const SITE_NAME = 'Ivy Tools';
 
 const TOOLS = [
+  { href: 'video.html', label: 'Video' },
   { href: 'pdf.html', label: 'PDF' },
   { href: 'images.html', label: 'Images' },
   { href: 'background-remover.html', label: 'Remove background' },
@@ -47,6 +48,7 @@ const LEAF_VEINS = 'M50 100V72M50 72V12M50 72L21 33M50 72L79 33M50 72L18 73M50 7
 
 export const ICONS = {
   leaf: `<svg viewBox="0 0 100 104" aria-hidden="true"><path d="${LEAF_PATH}" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round"/><path d="${LEAF_VEINS}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>`,
+  video: '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9.5v5l4.5-2.5z"/><circle class="fill-bud" cx="18" cy="8" r="1.4"/></svg>',
   pdf: '<svg viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/><circle class="fill-bud" cx="18.5" cy="4.5" r="1.6"/></svg>',
   image: '<svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2"/><path d="M3.5 16l5-5 4 4 3-3 5 5"/><circle class="fill-bud" cx="15.5" cy="9" r="1.7"/></svg>',
   cutout: '<svg viewBox="0 0 24 24"><circle cx="6" cy="6.5" r="2.6"/><circle cx="6" cy="17.5" r="2.6"/><path d="M8.2 8 20 16.5M8.2 16 20 7.5"/><circle class="fill-bud" cx="20" cy="12" r="1.5"/></svg>',
