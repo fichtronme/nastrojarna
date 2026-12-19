@@ -41,6 +41,7 @@ function build() {
       <label>Size <input type="range" data-k="size" min="8" max="200" value="50"></label>
       <label>Softness <input type="range" data-k="soft" min="0" max="100" value="70"></label>
       <label>Zoom <input type="range" data-k="zoom" min="100" max="600" value="100"></label>
+      <label><input type="checkbox" data-k="red" checked> Red highlight</label>
       <button class="btn btn-secondary" data-act="undo">Undo</button>
       <button class="btn btn-secondary" data-act="reset">Reset to AI result</button>
       <div class="brush-end">
@@ -49,7 +50,7 @@ function build() {
       </div>
     </div>
     <div class="brush-stage"><canvas></canvas></div>
-    <p class="brush-hint">Paint over what is missing: it lights up red. Faded areas are removed from the picture. Use Erase for leftover background.</p>
+    <p class="brush-hint">Paint over what is missing: the photo comes back, tinted red. Faded areas are removed from the picture. Use Erase for leftover background.</p>
     <div class="brush-ring"></div>`;
   document.body.append(dlg);
 }
@@ -99,8 +100,9 @@ export function editCutout(original, aiCutout, cutout) {
         const m = mask[p] / 255;
         // removed parts stay faintly visible over a checkerboard, so you can see what to add
         const bg = ((x >> 4) + (y >> 4)) & 1 ? 205 : 245;
-        const show = 0.25 + 0.75 * m;
-        const red = Math.max(0, mask[p] - base[p]) / 255 * 0.55;
+        const show = 0.4 + 0.6 * m;
+        // a light tint only, the photo underneath has to stay readable
+        const red = input('red').checked ? Math.max(0, mask[p] - base[p]) / 255 * 0.28 : 0;
         for (let c = 0; c < 3; c++) {
           const px = src[i + c] * show + bg * (1 - show);
           v[i + c] = px * (1 - red) + RED[c] * red;
@@ -226,6 +228,7 @@ export function editCutout(original, aiCutout, cutout) {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undoLast(); }
     };
     input('zoom').oninput = fit;
+    input('red').onchange = () => paint(0, 0, w, h);
     const onResize = () => fit();
     addEventListener('resize', onResize);
     dlg.onclose = () => {
