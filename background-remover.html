@@ -28,6 +28,7 @@
     .compare figcaption { font-weight: 500; font-size: .9rem; margin-bottom: 6px; color: var(--muted); }
     .compare .imgbox { border-radius: 14px; border: 1px solid var(--line); overflow: hidden; display: grid; place-items: center; min-height: 200px; }
     .compare img, .compare canvas { max-width: 100%; max-height: 60vh; display: block; }
+    #out { cursor: pointer; }
     .swatches { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
     .swatch { width: 36px; height: 36px; border-radius: 50%; border: 2px solid var(--line-strong); cursor: pointer; padding: 0; }
     .swatch.active { border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
@@ -68,7 +69,7 @@
       <div id="result" class="hide mt">
         <div class="compare">
           <figure><figcaption>Original</figcaption><div class="imgbox"><img id="orig" alt="Original photo"></div></figure>
-          <figure><figcaption>Background removed</figcaption><div class="imgbox checker" id="out-box"><canvas id="out"></canvas></div></figure>
+          <figure><figcaption>Background removed</figcaption><div class="imgbox checker" id="out-box"><canvas id="out" title="Click to fix the edges with a brush"></canvas></div></figure>
         </div>
         <div class="mt">
           <label>Background</label>
@@ -84,6 +85,7 @@
         </div>
         <div class="actions">
           <button class="btn btn-big" id="dl-png">Download PNG</button>
+          <button class="btn btn-secondary" id="fix">Fix with brush</button>
           <button class="btn btn-secondary" id="dl-jpg">Download JPG</button>
           <button class="btn btn-secondary" id="again">Another photo</button>
         </div>
@@ -96,12 +98,13 @@
       <h2>Questions</h2>
       <details><summary>Is it really free, even in full resolution?</summary><p>Yes. You download the result at the same resolution as the original, with no watermark and no limit on the number of photos.</p></details>
       <details><summary>Where is my photo uploaded?</summary><p>Nowhere. The AI model is downloaded into your browser and processes the photo on your own device.</p></details>
+      <details><summary>The cutout is not perfect. Can I fix it?</summary><p>Yes. Click the result or press Fix with brush, then paint back what is missing with a soft brush, or erase leftover background. What you add lights up red.</p></details>
       <details><summary>What is it good for?</summary><p>Product photos for an online shop, profile pictures, ID photos with a white background, collages and presentations.</p></details>
       <details><summary>Why is it slow?</summary><p>The first run downloads the model. After that, processing takes from a few seconds to a minute depending on your device. Computers are usually faster than phones.</p></details>
     </section>
   </main>
 
   <footer id="site-footer"></footer>
-  <script type="module" src="assets/js/bg.js?v=8"></script>
+  <script type="module" src="assets/js/bg.js?v=9"></script>
 </body>
 </html>

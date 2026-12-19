@@ -2,6 +2,7 @@
 // The @imgly/background-removal library is licensed under AGPL-3.0, so this
 // site's source code must stay public (a public GitHub repository does that).
 import { $, downloadBlob, baseName, setStatus, setProgress, makeDropzone, canvasToBlob } from './common.js?v=8';
+import { editCutout } from './brush.js?v=1';
 
 const LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
 let libP;
@@ -11,6 +12,8 @@ const isMobile = matchMedia('(max-width: 700px), (pointer: coarse)').matches;
 $('#model').value = isMobile ? 'isnet_quint8' : 'isnet_fp16';
 
 let cutout = null;   // result ImageBitmap with transparency
+let aiCutout = null; // untouched AI result, the brush editor compares against it
+let original = null; // the uploaded photo, needed to paint parts back
 let fileName = 'foto';
 let bgColor = '';
 let origUrl = null;
@@ -40,7 +43,8 @@ async function run(file) {
         }
       },
     });
-    cutout = await createImageBitmap(blob);
+    cutout = aiCutout = await createImageBitmap(blob);
+    original = await createImageBitmap(file);
     if (origUrl) URL.revokeObjectURL(origUrl);
     origUrl = URL.createObjectURL(file);
     $('#orig').src = origUrl;
@@ -77,6 +81,15 @@ $('#swatches').addEventListener('click', e => {
   if (s) selectSwatch(s, s.dataset.c);
 });
 $('#custom-color').addEventListener('input', e => selectSwatch(null, e.target.value));
+
+async function fixEdges() {
+  const edited = await editCutout(original, aiCutout, cutout);
+  if (!edited) return;
+  cutout = edited;
+  draw();
+}
+$('#fix').addEventListener('click', fixEdges);
+$('#out').addEventListener('click', fixEdges);
 
 $('#dl-png').addEventListener('click', async () => {
   downloadBlob(await canvasToBlob(draw(document.createElement('canvas')), 'image/png'), `${fileName}-no-background.png`);
